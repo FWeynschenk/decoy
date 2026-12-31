@@ -1,19 +1,19 @@
 // The week: the box of matches, the money, what the crew has learned, and the job on the table. No screen and no clock in here.
-import { Job, CREW, type Snap } from './core/job.ts';
+import { Job, CREW, type Tape } from './core/job.ts';
 import { DRIVERS, TRICKS, type TrickId } from './core/crew.ts';
 import { NIGHTS, JOBS } from './core/tables.ts';
 import type { Input } from './core/car.ts';
 import type { World } from './core/world.ts';
 import type { Nav } from './core/nav.ts';
 
-export const BOX = 24, CAR = 10;
+export const BOX = 40, CAR = 10, /** what a handful of matches costs, and how many are in it */ HANDFUL = { price: 20, n: 6 };
 export interface Won { job: string; cars: number; t: number; kept: number; drives: number }
-export interface Week { v: 1; night: number; matches: number; cash: number; tricks: TrickId[]; /** the job on the table, if one is chosen */ job: string | null; /** who sat in which car, also for cars that still have to drive */ crew: number[]; /** what the player did in each car that has driven */ tapes: string[]; drives: number; won: Won[]; over: '' | 'done' | 'empty' }
-export const newWeek = (): Week => ({ v: 1, night: 0, matches: BOX, cash: 0, tricks: [], job: null, crew: [], tapes: [], drives: 0, won: [], over: '' });
+export interface Week { v: 2; night: number; matches: number; cash: number; tricks: TrickId[]; /** the job on the table, if one is chosen */ job: string | null; /** who sat in which car, also for cars that still have to drive */ crew: number[]; /** what the player did in each car that has driven */ tapes: string[]; drives: number; won: Won[]; over: '' | 'done' | 'empty' }
+export const newWeek = (): Week => ({ v: 2, night: 0, matches: BOX, cash: 0, tricks: [], job: null, crew: [], tapes: [], drives: 0, won: [], over: '' });
 
 /** Is this a week we can go on with? Saved games can be old or broken. */
 export function readWeek(s: string | null): Week | null {
-  try { const w = JSON.parse(s ?? '') as Week; if (w.v !== 1 || w.over || !(w.night < NIGHTS.length) || !(w.matches >= 0) || !Array.isArray(w.tapes) || !Array.isArray(w.crew) || !w.tricks.every(t => TRICKS.some(q => q.id === t)) || (w.job !== null && !JOBS[w.job])) return null; return w; } catch { return null; }
+  try { const w = JSON.parse(s ?? '') as Week; if (w.v !== 2 || w.over || !(w.night < NIGHTS.length) || !(w.matches >= 0) || !Array.isArray(w.tapes) || !Array.isArray(w.crew) || !w.tricks.every(t => TRICKS.some(q => q.id === t)) || (w.job !== null && !JOBS[w.job])) return null; return w; } catch { return null; }
 }
 /** The first night has no choices: everybody drives in the usual order. */
 export const fixed = (w: Week) => w.night === 0;
@@ -26,6 +26,7 @@ export function swap(w: Week, k: number, by: number) { const f = free(w, k), i =
 export const share = (job: string, cars: number) => JOBS[job].pay - CAR * cars;
 export function choose(w: Week, job: string) { w.job = job; w.crew = []; w.tapes = []; w.drives = 0; }
 export function buy(w: Week, id: TrickId) { const t = TRICKS.find(q => q.id === id)!; if (w.tricks.includes(id) || w.cash < t.price) return false; w.cash -= t.price; w.tricks.push(id); return true; }
+export function refill(w: Week) { if (w.cash < HANDFUL.price) return false; w.cash -= HANDFUL.price; w.matches += HANDFUL.n; return true; }
 export function win(w: Week, cars: number, t: number) { const r: Won = { job: w.job!, cars, t, kept: share(w.job!, cars), drives: w.drives }; w.won.push(r); w.cash += r.kept; w.night++; w.job = null; w.crew = []; w.tapes = []; w.drives = 0; if (w.night >= NIGHTS.length) w.over = 'done'; return r; }
 
 // ---------- what the player did, small enough to keep ----------
@@ -35,5 +36,5 @@ const one = (i: Input) => [Math.round(i.steer * 60), Math.round(i.gas * 15), Mat
 export function pack(list: Input[]) { const o: string[] = []; for (let i = 0; i < list.length;) { const s = one(list[i]); let n = 1; while (i + n < list.length && one(list[i + n]) === s) n++; o.push(n > 1 ? `${s}*${n}` : s); i += n; } return o.join(' '); }
 export function unpack(s: string): Input[] { const o: Input[] = []; for (const p of s.split(' ')) { if (!p) continue; const [a, n] = p.split('*'), [st, g, b, f] = a.split(',').map(Number), i = { steer: st / 60, gas: g / 15, brake: b / 15, slide: !!(f & 1), trick: !!(f & 2) }; for (let k = 0; k < +(n ?? 1); k++) o.push(i); } return o; }
 /** Drives a saved run again. */
-export function again(world: World, nav: Nav, tapes: Snap[][], w: Week, k: number): Job { const j = new Job(world, nav, tapes, k, w.crew.slice(0, k + 1), w.tricks); for (const i of unpack(w.tapes[k])) { if (!j.alive) break; j.step(i); } return j; }
+export function again(world: World, nav: Nav, tapes: Tape[], w: Week, k: number): Job { const j = new Job(world, nav, tapes, k, w.crew.slice(0, k + 1), w.tricks); for (const i of unpack(w.tapes[k])) { if (!j.alive) break; j.step(i); } return j; }
 export { CREW };

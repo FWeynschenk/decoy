@@ -11,11 +11,13 @@ export interface Drop extends Ramp { t: number; by: number; gone: number }
 export interface Spill { x: number; y: number; r: number; t: number }
 export type ThingKind = 'sugar' | 'bean' | 'domino' | 'cork' | 'cap' | 'match';
 export interface Put { kind: ThingKind; x: number; y: number; a: number; z?: number }
-export interface CopPut { x: number; y: number; a: number; /** stands across the road; all with the same number go when one is rammed */ post?: number; /** seconds until it wakes up */ wait?: number }
-export type Look = 'map' | 'cafe' | 'bench';
+export interface CopPut { x: number; y: number; a: number; /** stands across the road; all with the same number go when one is rammed */ post?: number; /** seconds until it wakes up */ wait?: number; /** the inspector: he follows no decoy, and waits where the money was stopped last time */ chief?: boolean }
+export type Look = 'map' | 'cafe' | 'bench' | 'kitchen' | 'felt' | 'piano' | 'desk';
+/** Drawing pins across a road that runs along `a`. The first car over them takes them along, in its tyres. */
+export interface Pins { x: number; y: number; a: number }
 export interface Town {
   id: string; look: Look; /** what the job brings in, in thousands */ pay: number; /** one line for the card */ line: string; /** the sea, with the boat on it, lies on this side */ sea: 1 | -1; /** dashed lines down the middle of the streets */ lanes: [number, number, number, number][];
-  name: string; w: number; h: number; solids: Solid[]; ramps: Ramp[]; river: River; things: Put[]; boat: [number, number, number]; starts: [number, number, number][]; cops: CopPut[];
+  name: string; w: number; h: number; solids: Solid[]; ramps: Ramp[]; river: River; things: Put[]; boat: [number, number, number]; starts: [number, number, number][]; cops: CopPut[]; pins?: Pins[]; /** where the helicopter comes from */ heli?: Pt; /** what is new about the police here */ warn?: string;
   /** What is written on the map: text, place, size, angle and whether it is red. */ notes: [string, number, number, number, number, boolean][];
 }
 

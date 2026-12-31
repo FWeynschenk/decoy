@@ -2,7 +2,7 @@
 import './page.css';
 import * as THREE from 'three';
 import { DT, type Input } from './core/car.ts';
-import { CREW, Job, LEN, St, type Ev, type Snap } from './core/job.ts';
+import { CREW, Job, LEN, St, type Ev, type Snap, type Tape } from './core/job.ts';
 import { BEAT, at, between, cutFilm, filmBeats, shotTime, type Shot } from './core/film.ts';
 import { Nav } from './core/nav.ts';
 import { SHOW } from './core/town.ts';
@@ -29,7 +29,7 @@ const keep = { light: 0, gas: 0, stick: 0, mute: 0, music: 1, endless: 0, best: 
 { let o: any = null; try { o = JSON.parse(load('decoy.set') ?? 'null'); } catch { /* broken */ } if (o) Object.assign(keep, o); if (!keep.best || typeof keep.best !== 'object') keep.best = {}; } const save = () => store('decoy.set', keep);
 let W1 = week.readWeek(load('decoy.week')) ?? week.newWeek(); const saveWeek = () => store('decoy.week', W1), begun = () => !W1.over && (W1.night > 0 || W1.drives > 0);
 type Phase = 'title' | 'night' | 'brief' | 'run' | 'watch' | 'win' | 'rewind' | 'film' | 'still' | 'lost' | 'end';
-let phase: Phase = 'title', pT = 0, job: Job, prev: Job | null = null, tapes: Snap[][] = [], ends: (string | null)[] = [], T = 0, rate = 1, acc = 0, fresh = false, film: Shot[] = [], shotI = 0, beat = 0, from = 0, next = 0, evN = 0, paused = false, spoke = false, hintKeys = 0, demo: Job, auto: ReturnType<typeof bot> | null = null, why: Why | null = null, log: Input[] = [], held: Phase | null = null, last1: week.Won | null = null, spun = false;
+let phase: Phase = 'title', pT = 0, job: Job, prev: Job | null = null, tapes: Tape[] = [], ends: (string | null)[] = [], T = 0, rate = 1, acc = 0, fresh = false, film: Shot[] = [], shotI = 0, beat = 0, from = 0, next = 0, evN = 0, paused = false, spoke = false, hintKeys = 0, demo: Job, auto: ReturnType<typeof bot> | null = null, why: Why | null = null, log: Input[] = [], held: Phase | null = null, last1: week.Won | null = null, spun = false;
 const sound = new Sound(), ctl = new Controls(view), hud = new Hud(hudRoot, i => redo(i), by => change(by)), music = new Music(sound);
 
 // ---------- the table ----------

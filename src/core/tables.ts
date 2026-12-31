@@ -1,21 +1,9 @@
 // The other tables. A table is what lies there; a job on it says where the money is, where the boat waits and where the police stand.
-import { bank, box, disc, type CopPut, type Put, type Ramp, type River, type Solid, type Town } from './world.ts';
+import { box, disc, type Ramp, type River, type Town } from './world.ts';
 import { arc, litter } from './litter.ts';
+import { PI, block, job, quay, rails } from './lay.ts';
 import { TOWN } from './town.ts';
-import type { Pt } from './math.ts';
-
-const PI = Math.PI, W = 220, H = 132;
-/** Two cars across a road, with a gap that only fits a car on two wheels. `a` is the way the road runs. */
-const block = (x: number, y: number, a: number, post: number): CopPut[] => [-4.7, 4.7].map(o => ({ x: x - Math.sin(a) * o, y: y + Math.cos(a) * o, a: a + PI / 2, post }));
-type Spec = Pick<Town, 'id' | 'name' | 'line' | 'pay' | 'boat' | 'starts' | 'cops' | 'sea'> & { bank: Solid; more?: Solid[]; ramps?: Ramp[]; notes: Town['notes'] };
-const job = (t: Pick<Town, 'look' | 'river' | 'ramps' | 'lanes' | 'notes'> & { solids: Solid[]; things: Put[] }, s: Spec): Town => { const { bank: b, more = [], ...rest } = s, solids = [b, ...t.solids, ...more]; return { ...t, ...rest, w: W, h: H, solids, notes: [...t.notes, ...s.notes], things: t.things.filter(o => solids.every(q => Math.hypot(q.x - o.x, q.y - o.y) > 0)) }; };
-/** Low rails along both sides of a bridge. */
-const rails = (r: Ramp): Solid[] => [-1, 1].map(s => box('rail', r.x - Math.sin(r.rot) * s * (r.w / 2 + .8), r.y + Math.cos(r.rot) * s * (r.w / 2 + .8), r.len - 13, 1.4, 1.5, r.rot, .5));
-
-/** Something low along the water, so nobody drives in by accident. It leaves the crossings open. */
-function quay(kind: string, r: River, runs: Pt[]): Solid[] {
-  const o: Solid[] = []; for (const [a, b] of runs) for (const s of [0, 1] as const) { const n = Math.max(1, Math.round((b - a) / 15)), at = (k: number): Pt => { const v = a + (b - a) * k / n, w = bank(r, v)[s] + (s ? 1 : -1); return r.turn ? [v, w] : [w, v]; }; for (let k = 0; k < n; k++) { const [x0, y0] = at(k), [x1, y1] = at(k + 1); o.push(box(kind, (x0 + x1) / 2, (y0 + y1) / 2, Math.hypot(x1 - x0, y1 - y0) + .3, 2, 2, Math.atan2(y1 - y0, x1 - x0), .5)); } } return o;
-}
+import { DESK, FELT1, FELT2, KITCHEN1, KITCHEN2, PIANO1, PIANO2 } from './later.ts';
 
 // ---------- the bar: red wine right across the marble ----------
 const wine: River = { left: [[84, -40], [90, 12], [101, 46], [113, 82], [121, 118], [124, 180]], right: [[100, -40], [105.5, 12], [118, 46], [130, 82], [139, 118], [143, 180]] };
@@ -42,7 +30,7 @@ export const CAFE1 = job(CAFE, {
 export const CAFE2 = job(CAFE, {
   id: 'cafe2', name: 'The wrong table', line: 'From the back room to the door, against the traffic.', pay: 100, sea: -1, bank: box('till', 221, 84, 15, 30, 9), boat: [8, 116, 8.5],
   starts: [[204, 84, PI], [100, 74, PI * .55], [14, 70, PI / 2], [190, 13, PI], [160, 118, PI]],
-  cops: [...block(110.5, 52, 0, 1), ...block(127, 108, 0, 2), { x: 100, y: 116, a: PI, wait: 3.4 }, { x: 50, y: 56, a: 0, wait: 3 }, { x: 8, y: 92, a: PI / 2, wait: 4 }, { x: 49, y: 100, a: PI / 2, wait: 5 }],
+  cops: [...block(110.5, 52, 0, 1), ...block(127, 108, 0, 2), { x: 100, y: 116, a: PI, wait: 4.4 }, { x: 50, y: 56, a: 0, wait: 4 }, { x: 8, y: 92, a: PI / 2, wait: 5 }, { x: 49, y: 100, a: PI / 2, wait: 6 }],
   notes: [['till', 200, 73, 84, .1, true], ['boat!', 22, 106, 78, -.03, true], ['police?', 138, 45, 56, .06, true], ['police?', 112, 99, 56, -.05, true]],
 });
 
@@ -65,16 +53,16 @@ const BENCH = {
 export const BENCH1 = job(BENCH, {
   id: 'bench1', name: 'The lock on the bench', line: 'Mind the gap. It has teeth.', pay: 80, sea: 1, bank: box('safe', 0, 22, 15, 32, 9), boat: [212, 116, 8.5],
   starts: [[17, 13, 0], [96, 83, PI], [208, 86, PI / 2], [110, 18, PI / 2], [140, 120, PI]],
-  cops: [...block(74, 66, PI / 2, 1), ...block(150, 66, PI / 2, 2), ...block(8.5, 66, PI / 2, 4), { x: 200, y: 36, a: 0, post: 3 }, { x: 104, y: 100, a: PI / 2, wait: 4 }, { x: 176, y: 90, a: -PI / 2, wait: 4.2 }, { x: 208, y: 104, a: -PI / 2, wait: 5 }],
+  cops: [...block(74, 66, PI / 2, 1), ...block(150, 66, PI / 2, 2), ...block(8.5, 66, PI / 2, 4), { x: 200, y: 36, a: 0, post: 3 }, { x: 104, y: 100, a: PI / 2, wait: 5.2 }, { x: 176, y: 90, a: -PI / 2, wait: 5.4 }, { x: 208, y: 104, a: -PI / 2, wait: 6.2 }],
   notes: [['the lock', 24, 22.5, 70, -.1, true], ['boat!', 194, 109, 78, -.03, true], ['fly?', 186, 41, 76, -.08, true], ['police?', 90, 56, 56, .06, true]],
 });
 export const BENCH2 = job(BENCH, {
   id: 'bench2', name: 'Up the trouser leg', line: 'Everything that can go wrong is already there.', pay: 100, sea: 1, bank: box('safe', 0, 104, 15, 34, 9), boat: [212, 13, 8.5],
   ramps: [s1, s2], more: quay('teeth', zip, [[190, 210]]),
   starts: [[15, 100, -PI / 2], [40, 49, 0], [212, 40, -PI / 2], [68, 112, -PI / 2], [150, 13, PI]],
-  cops: [...block(74, 66, PI / 2, 1), ...block(150, 66, PI / 2, 2), ...block(8.5, 66, PI / 2, 4), { x: 110, y: 30, a: -PI / 2, wait: 3 }, { x: 153, y: 28, a: PI / 2, wait: 3.4 }, { x: 190, y: 14, a: PI, wait: 3.6 }, { x: 208, y: 52, a: -PI / 2, wait: 4.4 }],
+  cops: [...block(74, 66, PI / 2, 1), ...block(150, 66, PI / 2, 2), ...block(8.5, 66, PI / 2, 4), { x: 110, y: 30, a: -PI / 2, wait: 4.4 }, { x: 190, y: 14, a: PI, wait: 5 }, { x: 208, y: 52, a: -PI / 2, wait: 5.8 }],
   notes: [['the lock', 27, 93, 70, -.1, true], ['boat!', 193, 7, 78, -.03, true], ['police?', 90, 78, 56, .06, true], ['police?', 166, 56, 56, -.05, true]],
 });
-export const JOBS: Record<string, Town> = Object.fromEntries([TOWN, CAFE1, CAFE2, BENCH1, BENCH2].map(t => [t.id, t]));
-/** Three nights. On the first there is no choice; that is where the idea is learned. */
-export const NIGHTS: string[][] = [['via'], ['cafe1', 'bench1'], ['cafe2', 'bench2']];
+export const JOBS: Record<string, Town> = Object.fromEntries([TOWN, CAFE1, CAFE2, BENCH1, BENCH2, KITCHEN1, KITCHEN2, FELT1, FELT2, PIANO1, PIANO2, DESK].map(t => [t.id, t]));
+/** The week. On the first night there is no choice; that is where the idea is learned. The last one is the chief's own desk. */
+export const NIGHTS: string[][] = [['via'], ['cafe1', 'bench1'], ['kitchen1', 'felt1'], ['cafe2', 'piano1'], ['bench2', 'kitchen2'], ['felt2', 'piano2'], ['desk']];
