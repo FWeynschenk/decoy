@@ -5,9 +5,13 @@ import { CREW, DT, LEN, NONE, Sim, alive, demo, runCrew, type Input, type Snap }
 import { cutFilm, el, filmRate, ioE, sample, type Look, type Shot, type View } from './common.ts';
 import { looks } from './looks/index.ts';
 
-const canvas = document.getElementById('view') as HTMLCanvasElement, hudRoot = document.getElementById('hud')!, bar = document.getElementById('bar')!, fpsBox = document.getElementById('fps')!;
+// Some viewers run this before the page exists, or without it.
+if (!document.getElementById('view') && document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+const part = (tag: string, id: string) => { let e = document.getElementById(id); if (!e) { e = document.createElement(tag); e.id = id; document.body.append(e); } return e; };
+const canvas = part('canvas', 'view') as HTMLCanvasElement, hudRoot = part('div', 'hud'), bar = part('nav', 'bar'), fpsBox = part('div', 'fps');
 const q = new URLSearchParams(location.search), CAP = q.has('cap');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance', preserveDrawingBuffer: CAP });
+const renderer = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance', preserveDrawingBuffer: CAP }); } catch (e) {
+  hudRoot.innerHTML = '<p style="position:absolute;inset:0;margin:auto;height:5em;padding:0 2em;text-align:center;color:#fff;font:18px/1.5 system-ui">This window cannot draw 3D (WebGL 2 is off).<br>Download the file and open it in Chrome, Edge or Firefox.</p>'; throw e; } })();
 renderer.info.autoReset = false;
 
 // ---------- input: the keyboard and any gamepad ----------
@@ -63,7 +67,7 @@ function loop(now: number) {
   if (hist.length >= 90) { const avg = hist.reduce((a, b) => a + b) / hist.length; fpsBox.textContent = `${(1000 / avg).toFixed(0)} fps   ${(busy.reduce((a, b) => a + b) / busy.length).toFixed(1)} ms script\n${renderer.info.render.calls} draw calls, ${(renderer.info.render.triangles / 1000).toFixed(0)}k triangles\n${canvas.width} x ${canvas.height}`; if (avg > 19.5 && scale > .55 && !q.has('q') && document.hasFocus()) { if (++still > 1) { scale *= .85; size(); still = 0; } } else still = 0; hist = []; busy = []; }
 }
 addEventListener('mousemove', () => { bar.classList.remove('quiet'); held0 = real; }); setInterval(() => bar.classList.toggle('quiet', mode === 'play' && real - held0 > 2.5), 400);
-await Promise.all(['900 40px "Anybody Variable"', '400 40px Monoton', '400 40px "Caveat Brush"', '400 40px "Special Elite"', '400 40px Shrikhand'].map(f => document.fonts.load(f, 'DECOY 123')));
+await Promise.all(['900 40px "Anybody Variable"', '400 40px Monoton', '400 40px "Caveat Brush"', '400 40px "Special Elite"', '400 40px Shrikhand'].map(f => document.fonts.load(f, 'DECOY 123').catch(() => [])));
 const at = Math.max(0, looks.findIndex(l => l.id === (q.get('look') ?? location.hash.slice(1)))); use(at);
 if (CAP) { bar.style.display = 'none'; document.fonts.ready.then(() => { (window as any).cap = {
   /** Test hook: run the flow without a clock and draw one picture at the end. */
