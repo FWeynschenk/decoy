@@ -1,12 +1,8 @@
 // The first job: a cash box, a necktie to cross, and a paper boat that leaves after fifteen seconds.
-import { bank, box, disc, type Put, type River, type Solid, type Town } from './world.ts';
-import { rnd, type Pt } from './math.ts';
+import { bank, box, type River, type Solid, type Town, disc } from './world.ts';
+import { arc, litter } from './litter.ts';
 
-const things: Put[] = [], solids: Solid[] = [], PI = Math.PI;
-/** A row of dominoes along a line, each facing the next. */
-function dominoes(p: Pt[], gap = 2.7) { let L = 0; for (let i = 0; i < p.length - 1; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1], l = Math.hypot(bx - ax, by - ay), a = Math.atan2(by - ay, bx - ax); for (; L < l; L += gap) things.push({ kind: 'domino', x: ax + (bx - ax) * L / l, y: ay + (by - ay) * L / l, a }); L -= l; } }
-const arc = (x: number, y: number, r: number, a0: number, a1: number, n = 14): Pt[] => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
-function heap(kind: 'bean' | 'sugar', x: number, y: number, r: number, n: number, seed: number) { for (let i = 0; i < n; i++) for (let k = 0; k < 40; k++) { const a = rnd(seed + i + k * 97) * 6.283, d = Math.sqrt(rnd(seed + i * 3 + 1 + k * 31)) * r, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (k < 39 && kind === 'sugar' && things.some(o => o.kind === 'sugar' && Math.hypot(o.x - px, o.y - py) < 2.5)) continue; things.push({ kind, x: px, y: py, a: rnd(seed + i * 7) * 6.283 }); break; } }
+const solids: Solid[] = [], PI = Math.PI, { things, dominoes, heap } = litter();
 
 // ---------- town ----------
 const river: River = { left: [[142, -40], [140, 12], [141, 56], [143, 108], [142, 180]], right: [[158, -40], [156, 12], [157, 56], [159, 108], [160, 180]] };
@@ -33,6 +29,7 @@ for (const [x, y] of [[28, 108], [106, 54], [62, 24], [171, 70], [180, 13], [131
 for (const [x, y, a] of [[101, 70, 1.4], [61, 36, 1.1], [44, 13, .2], [190, 60, -.3]]) things.push({ kind: 'match', x, y, a });
 
 export const TOWN: Town = {
+  id: 'via', look: 'map', pay: 70, sea: 1, line: 'One tie to cross, two bridges and a jump.', lanes: [[8, 12.5, 122, 12.5], [160, 12.5, 214, 12.5], [22, 49, 60, 47], [62, 53, 136, 54], [162, 54, 214, 56], [10, 109, 138, 108], [164, 108, 214, 108], [15.5, 8, 15.5, 66], [68, 18, 66, 48], [70, 60, 70, 104], [101, 60, 101, 104], [132, 24, 132, 100], [168, 22, 167, 102], [206, 20, 206, 102]],
   name: 'The Via Sette job', w: 220, h: 132, solids, river, things,
   ramps: [{ x: 149, y: 54, len: 34, w: 14, h: .8, rot: 0, flat: 9 }, { x: 151, y: 108, len: 34, w: 14, h: .8, rot: 0, flat: 9 }, { x: 132.5, y: 12.5, len: 15, w: 13, h: 3.3, rot: 0, cut: true }],
   boat: [212, 14, 8.5],

@@ -5,6 +5,7 @@ export class Post {
   constructor(samples = 4, type: THREE.TextureDataType = THREE.HalfFloatType) { this.rt = new THREE.WebGLRenderTarget(4, 4, { samples, type, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad); }
   add(k = 1, type: THREE.TextureDataType = THREE.HalfFloatType) { const rt = new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: false }); this.extra.push({ rt, k }); if (this.w) rt.setSize(Math.ceil(this.w * k), Math.ceil(this.h * k)); return rt; }
   size(r: THREE.WebGLRenderer) { const v = r.getDrawingBufferSize(new THREE.Vector2()); if (v.x === this.w && v.y === this.h) return; this.w = v.x; this.h = v.y; this.rt.setSize(v.x, v.y); for (const e of this.extra) e.rt.setSize(Math.ceil(v.x * e.k), Math.ceil(v.y * e.k)); }
+  dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); for (const e of this.extra) e.rt.dispose(); this.quad.geometry.dispose(); }
   pass(r: THREE.WebGLRenderer, m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.quad.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam); r.setRenderTarget(null); }
 }
 export const FSQ = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }';

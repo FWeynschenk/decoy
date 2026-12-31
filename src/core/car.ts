@@ -11,7 +11,7 @@ const SUB = 2, H = DT / SUB;
 export const HL = 3.4, HW = 1.45, AXLE = 2.05;
 const G = 40;
 
-export interface Input { /** -1 left to 1 right */ steer: number; gas: number; brake: number; slide: boolean }
+export interface Input { /** -1 left to 1 right */ steer: number; gas: number; brake: number; slide: boolean; /** the one thing this driver can do */ trick?: boolean }
 export const IDLE: Input = { steer: 0, gas: 0, brake: 0, slide: false };
 
 export interface Tune {
@@ -27,9 +27,9 @@ export const COP: Tune = { top: 31, gas: 24, brake: 60, grip: 66, rear: .92, ang
 export interface Hit { x: number; y: number; /** 0 to about 1.5 */ pw: number; kind: string }
 export interface Car {
   x: number; y: number; a: number; vx: number; vy: number; w: number; /** wheels, -1 to 1 */ st: number; /** wheel angle as drawn */ wheel: number;
-  /** 0 grips, 1 slides */ sl: number; /** angle between where it points and where it goes */ drift: number; z: number; vz: number; air: number; /** seconds off the ground */ airT: number; gasNow: number; braking: boolean; roll: number; pitch: number; rollV: number; pitchV: number; bump: number; held: boolean; /** seconds spent pushing against a wall */ wedge: number; /** which way it is turning itself free, 0 if it is not */ free: number;
+  /** 0 grips, 1 slides */ sl: number; /** angle between where it points and where it goes */ drift: number; z: number; vz: number; air: number; /** seconds off the ground */ airT: number; gasNow: number; braking: boolean; roll: number; pitch: number; rollV: number; pitchV: number; bump: number; held: boolean; /** seconds spent pushing against a wall */ wedge: number; /** which way it is turning itself free, 0 if it is not */ free: number; /** half its width: less on two wheels */ hw: number;
 }
-export const newCar = (x: number, y: number, a: number): Car => ({ x, y, a, vx: 0, vy: 0, w: 0, st: 0, wheel: 0, sl: 0, drift: 0, z: 0, vz: 0, air: 0, airT: 0, gasNow: 0, braking: false, roll: 0, pitch: 0, rollV: 0, pitchV: 0, bump: 0, held: false, wedge: 0, free: 0 });
+export const newCar = (x: number, y: number, a: number): Car => ({ x, y, a, vx: 0, vy: 0, w: 0, st: 0, wheel: 0, sl: 0, drift: 0, z: 0, vz: 0, air: 0, airT: 0, gasNow: 0, braking: false, roll: 0, pitch: 0, rollV: 0, pitchV: 0, bump: 0, held: false, wedge: 0, free: 0, hw: HW });
 /** Hold of a tyre at a slip angle: climbs fast, peaks near .2 and then lets go a little. */
 const tyre = (s: number) => Math.sin(1.5 * Math.atan(8.5 * s));
 
@@ -73,10 +73,10 @@ function sub(c: Car, i: Input, t: Tune, world: World, hits: Hit[]) {
   c.roll += c.rollV * H; c.pitch += c.pitchV * H; c.a = wrap(c.a + c.w * H); c.x += c.vx * H; c.y += c.vy * H;
 
   // ---- walls
-  fx = Math.cos(c.a); fy = Math.sin(c.a); let touch = false;
+  fx = Math.cos(c.a); fy = Math.sin(c.a); let touch = false; const HW = c.hw, up = c.z;
   for (const o of [HL - HW, 0, HW - HL]) {
-    const px = c.x + fx * o, py = c.y + fy * o, d = world.at(px, py); if (d >= HW) continue;
-    const [nx, ny] = world.normal(px, py); c.x += nx * (HW - d); c.y += ny * (HW - d); const rx = fx * o - nx * HW, ry = fy * o - ny * HW, vn = (c.vx - c.w * ry) * nx + (c.vy + c.w * rx) * ny; touch = true; if (vn >= 0) continue;
+    const px = c.x + fx * o, py = c.y + fy * o, d = world.at(px, py, up); if (d >= HW) continue;
+    const [nx, ny] = world.normal(px, py, up); c.x += nx * (HW - d); c.y += ny * (HW - d); const rx = fx * o - nx * HW, ry = fy * o - ny * HW, vn = (c.vx - c.w * ry) * nx + (c.vy + c.w * rx) * ny; touch = true; if (vn >= 0) continue;
     const arm = rx * ny - ry * nx, j = -vn * (vn < -5 ? 1.32 : 1) / (1 + arm * arm / 6), tx = -ny, ty = nx, vt = c.vx * tx + c.vy * ty; c.vx += nx * j - tx * clamp(vt, -1, 1) * j * .07; c.vy += ny * j - ty * clamp(vt, -1, 1) * j * .07; c.w += arm * j / 6;
     if (vn < -4 && c.bump <= 0 && !c.free) { hits.push({ x: px - nx * HW, y: py - ny * HW, pw: clamp(-vn / 26, 0, 1.5), kind: world.solidAt(px - nx * 2, py - ny * 2)?.kind ?? 'edge' }); c.bump = .12; if (vn < -9) c.sl *= .4; }
   }
@@ -93,6 +93,6 @@ function sub(c: Car, i: Input, t: Tune, world: World, hits: Hit[]) {
   if (c.z <= g) { const rise = clamp((g - was) / H, -14, 14); if (c.airT > .12 && c.vz < -3) { hits.push({ x: c.x, y: c.y, pw: clamp(-(c.vz - rise) / 22, .1, 1), kind: 'land' }); c.pitchV += 1.6; } c.z = g; c.vz = rise; c.air = c.airT = 0; } else { c.air = c.z - g; c.airT = c.air > .06 ? c.airT + H : 0; }
 }
 /** Is there room for the car to drive off this way? */
-const clear = (c: Car, world: World, a: number) => [5, 8, 11].every(d => world.at(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d) > HW + .4);
+const clear = (c: Car, world: World, a: number) => [5, 8, 11].every(d => world.at(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d) > c.hw + .4);
 /** The shorter way round to a free road, with a preference for the side the player steers to. */
 function way(c: Car, world: World, side: number) { for (let k = 1; k <= 24; k++) for (const e of [side || 1, -(side || 1)]) { const q = e === -side ? k - 6 : k; if (q > 0 && clear(c, world, c.a + e * q * Math.PI / 12)) return e; } return side || 1; }

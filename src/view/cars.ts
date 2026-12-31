@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mix } from '../core/math.ts';
 export const P = { body: 0, glass: 1, tyre: 2, hub: 3, head: 4, tail: 5, chrome: 6, red: 7, blue: 8, panel: 9, dark: 10, roof: 11, stripe: 12, hood: 13 };
-export type Kind = 'coupe' | 'sedan' | 'van' | 'mini' | 'muscle' | 'police';
+import type { Kind } from '../core/crew.ts';
+export type { Kind };
 type Station = [number, number, number, number];
 const spec: Record<Kind, { st: Station[]; cab: [number, number, number, number, number, number]; len: number; belt: number; wheel: [number, number, number]; box?: boolean }> = {
   coupe: { st: [[-2.42, .8, .42, .84], [-2.25, .94, .3, .95], [-1.3, 1.02, .24, .97], [0, .99, .22, .92], [1.3, 1.0, .24, .86], [2.1, .92, .28, .74], [2.42, .78, .36, .6]], cab: [-2.05, .8, -.85, -.02, 1.34, .7], len: 1, belt: .92, wheel: [1.48, -1.42, .42] },

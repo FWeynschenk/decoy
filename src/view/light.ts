@@ -38,6 +38,7 @@ export class LightMap {
           if (a < .002) discard; a *= shade(vP, vA.xy + f * (vB.y < .5 ? .2 : 0.), int(vB.z)); c *= a; oC = vec4(c, 1.); oD = vec4(n * dot(c, vec3(.4, .4, .2)), 0., 1.); }` });
     const m = new THREE.Mesh(this.geo, this.mat); m.frustumCulled = false; this.scene.add(m);
   }
+  dispose() { this.rt.dispose(); this.mat.uniforms.sdf.value.dispose(); this.mat.dispose(); this.geo.dispose(); }
   begin() { this.n = this.nc.value = 0; }
   block(x: number, y: number, a: number, hl: number, hw: number) { const i = this.nc.value; if (i >= MAXC) return; this.nc.value++; this.cars[i].set(x, y, Math.cos(a), Math.sin(a)); this.sizes[i].set(hl, hw); }
   add(kind: 0 | 1 | 2, x: number, y: number, ang: number, reach: number, r: number, g: number, b: number, own = -1, spin = 0) { if (this.n >= MAXL) return; const i = this.n++; this.a.set([x, y, Math.cos(ang), Math.sin(ang)], i * 4); this.b.set([reach, kind, own, spin], i * 4); this.c.set([r, g, b], i * 3); }
