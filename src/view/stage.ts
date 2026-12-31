@@ -57,7 +57,7 @@ export class Stage {
   /** A run begins. `before` is the last one, so the road of the earlier cars can be shown before they drive it. */
   start(job: Job, before: Job | null) {
     this.job = job; this.traced = this.shown = 0; for (const t of this.tracks) t.clear(); for (const t of this.plan) t.clear(); if (!before) return;
-    before.frames.forEach((fr, n) => { if (n % 2) return; fr.cars.forEach((s, i) => { if (i < job.me && s.st === St.go) this.plan[i].draw(0, fr.t, s.x, s.y, s.z, .42, .95); }); });
+    before.frames.forEach((fr, n) => { if (n % 2) return; fr.cars.forEach((s, i) => { if (i < job.me && s.st === St.go) this.plan[i].draw(0, fr.t, s.x, s.y, s.z, .72, 1); }); });
   }
   private trace(job: Job) {
     for (; this.traced < job.frames.length; this.traced++) { const fr = job.frames[this.traced]; fr.cars.forEach((c, i) => {
@@ -102,7 +102,7 @@ export class Stage {
   // ---------- a picture ----------
   render(s: Show, dt: number, W: number, H: number) {
     this.real += dt; const { job } = s, mo: Moment = at(job.frames, s.t), t = s.t, cars = mo.B.cars.map((c, i) => between(mo.A.cars[i] ?? c, c, mo.u)), cops = mo.B.cops.map((c, i) => between(mo.A.cops[i], c, mo.u)), ds = dt * s.rate, G = (x: number, y: number) => this.world.ground(x, y); this.shake = damp(this.shake, 0, 7, dt); this.squash = damp(this.squash, 0, 9, dt); this.trace(job); this.litter(job, t); this.scenery.place(mo.A.toys, mo.B.toys, mo.u);
-    for (const T of this.tracks) T.mat.uniforms.to.value = s.whole ? 99 : t; this.plan.forEach((T, i) => { const u = T.mat.uniforms; T.mesh.visible = i < job.me && !!s.ahead && !s.whole; u.from.value = t; u.to.value = t + (s.ahead ?? 0); u.k.value = .75; });
+    for (const T of this.tracks) T.mat.uniforms.to.value = s.whole ? 99 : t; this.plan.forEach((T, i) => { const u = T.mat.uniforms; T.mesh.visible = i < job.me && !!s.ahead && !s.whole; u.from.value = t; u.to.value = t + (s.ahead ?? 0); u.k.value = 1; });
     const stand = (rig: CarRig, c: Snap, lift: number, sq: number) => { const fx = Math.cos(c.a), fy = Math.sin(c.a), slope = c.air || c.over ? 0 : Math.atan2(G(c.x + fx * 2, c.y + fy * 2) - G(c.x - fx * 2, c.y - fy * 2), 4), up = (1 - Math.cos(c.over)) * 1.06; rig.set(c.x, c.y, c.z + lift + up, c.a, slope, clamp(c.roll, -.16, .16), clamp(c.pitch, -.1, .1), c.wheel, Math.hypot(c.vx, c.vy), sq, ds); if (c.over) { rig.root.rotation.x = c.over; } };
     const drop = s.drop ?? 1, fall = drop < 1 ? (drop < .55 ? (1 - Math.pow(drop / .55, 2)) * 26 : Math.sin((drop - .55) / .45 * Math.PI) * 1.6) : 0; this.crew.forEach((rig, i) => { rig.root.visible = i < cars.length; if (cars[i]) stand(rig, cars[i], i === s.me ? fall : 0, i === s.me ? this.squash : 0); }); this.cops.forEach((rig, i) => stand(rig, cops[i], 0, 0));
     { let n = 0; for (const rig of [...this.crew, ...this.cops]) { if (!rig.root.visible) continue; rig.root.updateMatrixWorld(); for (const w of rig.wheels) this.wheels.setMatrixAt(n++, w.matrixWorld); } this.wheels.count = n; this.wheels.instanceMatrix.needsUpdate = true; }

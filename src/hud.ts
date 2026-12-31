@@ -24,7 +24,7 @@ export class Hud {
   note(s: string, small = '') { const h = s ? `<p>${keyed(s)}</p>${small ? `<small>${keyed(small)}</small>` : ''}` : ''; if (h && this.put('note', h)) { this.e.note.classList.remove('in'); void this.e.note.offsetWidth; } this.e.note.classList.toggle('in', !!s); }
   keys(s: string) { if (s) this.put('keys', keyed(s)); this.e.keys.classList.toggle('in', !!s); }
   corner(s: string) { this.put('corner', keyed(s)); }
-  call(s: string, color = '#f4e9cd', secs = 1.5) { const c = this.e.call; c.textContent = s; c.style.color = color; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); this.callT = secs; }
+  call(s: string, color = '#f4e9cd', secs = 1.5) { const c = this.e.call; c.textContent = s; c.style.setProperty('--c', color); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); this.callT = secs; }
   hush() { this.callT = 0; this.e.call.classList.remove('in'); }
   tick(dt: number) { if (this.callT > 0 && (this.callT -= dt) <= 0) this.e.call.classList.remove('in'); }
   title(btn: string) { const b = this.e.title.querySelector('button')!; b.innerHTML = keyed(btn); }

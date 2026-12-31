@@ -32,4 +32,4 @@ export class Music {
   on(v: boolean) { this.enabled = v; const c = this.s.ctx; if (c && this.bus) this.bus.gain.setTargetAtTime(v ? this.want?.gain ?? .6 : 0, c.currentTime, .05); }
 }
 /** How loud each instrument stands in the band. */
-const LEVEL = [.62, .5, .6, .4, .42];
+const LEVEL = [.62, .5, .6, .54, .42];
