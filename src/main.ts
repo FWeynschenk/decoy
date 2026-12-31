@@ -27,7 +27,7 @@ await Promise.all(['900 40px "Anybody Variable"', '400 40px "Caveat Brush"', '40
 
 const keep = { light: 0, gas: 0, stick: 0, mute: 0, music: 1, endless: 0, best: {} as Record<string, { n: number; t: number }> }, store = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } }, load = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 { let o: any = null; try { o = JSON.parse(load('decoy.set') ?? 'null'); } catch { /* broken */ } if (o) Object.assign(keep, o); if (!keep.best || typeof keep.best !== 'object') keep.best = {}; } const save = () => store('decoy.set', keep);
-let W1 = week.readWeek(load('decoy.week')) ?? week.newWeek(); const saveWeek = () => store('decoy.week', W1), begun = () => !W1.over && (W1.night > 0 || W1.drives > 0);
+let W1 = week.readWeek(load('decoy.week')) ?? week.newWeek(); let known = load('decoy.week'); const keepWeek = (w: week.Week | null) => { store('decoy.week', w); known = load('decoy.week'); }, saveWeek = () => keepWeek(W1), begun = () => !W1.over && (W1.night > 0 || W1.drives > 0);
 type Phase = 'title' | 'night' | 'brief' | 'run' | 'watch' | 'win' | 'rewind' | 'film' | 'still' | 'lost' | 'end';
 let phase: Phase = 'title', pT = 0, job: Job, prev: Job | null = null, tapes: Tape[] = [], ends: (string | null)[] = [], T = 0, rate = 1, acc = 0, fresh = false, film: Shot[] = [], shotI = 0, beat = 0, from = 0, next = 0, evN = 0, paused = false, spoke = false, hintKeys = 0, demo: Job, auto: ReturnType<typeof bot> | null = null, why: Why | null = null, log: Input[] = [], held: Phase | null = null, last1: week.Won | null = null, spun = false;
 const sound = new Sound(), ctl = new Controls(view), hud = new Hud(hudRoot, i => redo(i), by => change(by)), music = new Music(sound);
@@ -80,7 +80,7 @@ function done() { note(job); W1.tapes[job.me] = week.pack(log); saveWeek(); if (
 function lost() { go('lost'); music.plan(0); hud.hush(); const w = reason(job); hud.paper(`<h2>Not yet.</h2><p>Five cars, and the money is still ${w ? 'on this side of the plan' : 'on the road'}. Change one thing: click a number, or drive the last car again.</p>`, [{ key: 'R', text: 'Drive car 5 again', run: () => back(4) }, { key: 'N', text: 'A new plan', run: () => { from = T; back(0); } }]); }
 function roll(j: Job) { film = cutFilm(j); shotI = 0; beat = 0; go('film'); music.film(filmBeats(film)); }
 /** The money is on the boat: the night is over, and the books are done before the film starts. */
-function won() { const n = job.cars.length, b = keep.best[laid]; last1 = null; if (!b || n < b.n || (n === b.n && job.t < b.t)) { keep.best[laid] = { n, t: job.t }; save(); } last1 = week.win(W1, n, job.t); if (W1.over) { store('decoy.week', null); } else saveWeek(); prev = job; roll(job); }
+function won() { const n = job.cars.length, b = keep.best[laid]; last1 = null; if (!b || n < b.n || (n === b.n && job.t < b.t)) { keep.best[laid] = { n, t: job.t }; save(); } last1 = week.win(W1, n, job.t); if (W1.over) { keepWeek(null); } else saveWeek(); prev = job; roll(job); }
 const crewLine = (n: number) => `${n} car${n > 1 ? 's' : ''}`;
 function still() {
   go('still'); T = job.t; sound.click(); music.outro(); setTimeout(() => sound.stamp(), CAP ? 0 : 620); const w = last1!, b = keep.best[w.job], n = w.cars;
@@ -88,10 +88,13 @@ function still() {
 }
 /** The week is over: seven jobs done, or no matches left. */
 function end() {
-  const empty = W1.over !== 'done'; if (empty) { W1.over = 'empty'; store('decoy.week', null); } go('end'); hud.hush(); sound.click(); if (empty) music.plan(0); const kept = W1.won.reduce((a, w) => a + w.kept, 0), rows = W1.won.map(w => `<tr><td>${JOBS[w.job].name}<small>${crewLine(w.cars)}, ${w.t.toFixed(1)} s</small></td><td>${euro(w.kept)}</td></tr>`).join('');
+  const empty = W1.over !== 'done'; if (empty) { W1.over = 'empty'; keepWeek(null); } go('end'); hud.hush(); sound.click(); if (empty) music.plan(0); const kept = W1.won.reduce((a, w) => a + w.kept, 0), rows = W1.won.map(w => `<tr><td>${JOBS[w.job].name}<small>${crewLine(w.cars)}, ${w.t.toFixed(1)} s</small></td><td>${euro(w.kept)}</td></tr>`).join('');
   hud.paper(`${empty ? '' : '<span class="stamp">GONE</span>'}<h2>${empty ? 'The box is empty.' : 'Seven nights, seven jobs.'}</h2><p>${empty ? `No match, no clock, no job. It ended on night ${W1.night + 1}.` : keep.endless ? 'Nobody counted the matches.' : `And <b>${W1.matches} match${W1.matches === 1 ? '' : 'es'}</b> left in the box.`}</p>${rows ? `<table>${rows}<tr class="sum"><td>Left for us</td><td>${euro(kept)}</td></tr></table>` : ''}`, [{ key: 'Enter', text: 'A new week', run: fresher }, { key: 'Q', text: 'Title', run: title }], 'mid');
 }
-function title() { behind('via', () => { demo ??= play(world, nav, SHOW).at(-1)!; go('title'); job = demo; stage.start(demo, null); film = cutFilm(demo).filter(s => s.kind !== 'split'); shotI = 0; beat = 0; music.title(); const list: Button[] = begun() ? [{ key: 'Enter', text: `Go on with night ${W1.night + 1}`, run: onward }, { key: 'N', text: 'A new week', run: fresher }] : [{ key: 'Enter', text: 'Rob the bank', run: fresher }]; hud.title(list); }); }
+/** Right after a reload a browser may still hand out an old save when the game was opened as a file. So the title keeps looking, and nothing new is started before it has looked again. */
+function recall(): boolean { const s = load('decoy.week'); if (s === known) return false; known = s; const w = week.readWeek(s); if (!w) return false; W1 = w; try { Object.assign(keep, JSON.parse(load('decoy.set') ?? '{}')); apply(); } catch { /* broken */ } return true; }
+function offer() { hud.title(begun() ? [{ key: 'Enter', text: `Go on with night ${W1.night + 1}`, run: onward }, { key: 'N', text: 'A new week', run: fresher }] : [{ key: 'Enter', text: 'Rob the bank', run: () => recall() && begun() ? onward() : fresher() }]); }
+function title() { behind('via', () => { demo ??= play(world, nav, SHOW).at(-1)!; go('title'); job = demo; stage.start(demo, null); film = cutFilm(demo).filter(s => s.kind !== 'split'); shotI = 0; beat = 0; music.title(); offer(); }); }
 function menu(on: boolean) {
   if (phase === 'title' && on) return; paused = on; if (!on) { hud.paper(''); hudRoot.classList.remove('paused'); if (phase === 'still') still(); if (phase === 'lost') lost(); if (phase === 'end') end(); music.pause(false); return; } music.pause(true); sound.quiet(); hudRoot.classList.add('paused');
   const flip = (k: 'gas' | 'stick' | 'mute' | 'music' | 'light' | 'endless', n = 2) => () => { const at = document.activeElement; keep[k] = (keep[k] + 1) % n; save(); apply(); menu(true); if (at) hudRoot.querySelector<HTMLElement>(`#paper button[data-key="${KEYOF[k]}"]`)?.focus(); }, KEYOF = { gas: 'G', stick: 'T', mute: 'M', music: 'J', light: 'L', endless: 'B' }, inJob = !['night', 'end', 'still', 'film'].includes(phase);
@@ -145,6 +148,7 @@ function before(k: number) { return week.again(world, nav, tapes.slice(0, k - 1)
 /** Where the music is, in beats, for everything that keeps time. */ let song = 0;
 function look(dt: number): Show {
   const me = phase === 'brief' || phase === 'run' ? job.me : phase === 'win' ? job.me : -1; let eyes: Eye[], lamp = 0, drop = 1, ahead = 0, whole = false, sail = 0;
+  if (phase === 'title' && !held && recall()) offer();
   if (phase === 'film' || phase === 'title') eyes = stage.shot(job, film[shotI], beat);
   else if (phase === 'brief') { const s = snapAt(job.me), first = job.me === 0 ? 1.7 : .55; drop = clamp((pT - first * .3) / .45); lamp = 1; ahead = 99; eyes = [pT < first ? stage.whole(dt, 5) : stage.over(s, dt, 3.6, 0)]; }
   else if (phase === 'rewind') { lamp = smooth(.2, 1, pT); eyes = [stage.whole(dt, 4)]; }

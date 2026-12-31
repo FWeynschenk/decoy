@@ -39,7 +39,7 @@ The real rules are in `src/core/job.ts`.
 - Later: unlocks through clever wins, a daily job, single jobs with fewer cars, saving the film as a video.
 - Left out: online play, long story scenes, driving around without a job.
 
-Order: **three nights first** (done), then **the whole week with rough tables** (built, waiting for the owner to play), then final quality everywhere, then extra modes.
+Order: **three nights first** (done), then **the whole week with rough tables** (done and live), then **final quality everywhere** (the four new tables have their own art and music, waiting for the owner to play), then extra modes.
 
 ### The three nights, as built
 
@@ -56,7 +56,9 @@ Order: **three nights first** (done), then **the whole week with rough tables** 
 - Drawing pins puncture the first car over them, once; a flat car is slow and cannot make a jump. The helicopter sends police cars near it after whoever is in its light. The inspector follows no decoy and waits where the money was stopped last time.
 - New drivers: Lola throws the money 40, Uncle Boris rolls a firecracker 40, Otto's truck goes through a roadblock but cannot carry the money through it 50.
 - Loot goes from 70 on the first night to 200 on the last. The rules are in `src/core/later.ts`, `src/core/job.ts` and `src/week.ts`.
-- Still rough: the four new tables borrow the songs of the first three.
+- Each of the four new tables has its own band and song, its own things, and something that moves with the job or the music: the sauce simmers, the roulette wheel spins with the clock, the piano keys play the tune while the metronome keeps time, the typewriter types the drum part and the phone rings.
+- What moves on a table is worked out from the clock or the beat (`onBeat` in `src/view/props.ts`), never remembered, so it also runs backwards in a rewind.
+- Opened as a file, a browser can hand out an old save right after a reload. The title therefore keeps looking for the save.
 
 ## Known problems
 
