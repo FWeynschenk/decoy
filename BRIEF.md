@@ -36,10 +36,10 @@ The real rules are in `src/core/job.ts`.
 - Fewer cars leave more money. Money buys drivers and tricks, never "5% faster".
 - Drivers handle differently, and most have one trick. Tricks should combine: car 2 leaves a ramp, and car 1 flies over it.
 - Menus lie on the table: the map, photos of the crew, the matchbox.
-- Later: the police add drawing pins, a helicopter and an inspector who remembers where you drove. Unlocks through clever wins, a daily job, single jobs with fewer cars, saving the film as a video.
+- Later: unlocks through clever wins, a daily job, single jobs with fewer cars, saving the film as a video.
 - Left out: online play, long story scenes, driving around without a job.
 
-Order: **three nights first** (built, waiting for the owner to play), then the whole week with rough tables, then final quality everywhere, then extra modes.
+Order: **three nights first** (done), then **the whole week with rough tables** (built, waiting for the owner to play), then final quality everywhere, then extra modes.
 
 ### The three nights, as built
 
@@ -48,6 +48,15 @@ Order: **three nights first** (built, waiting for the owner to play), then the w
 - Tricks: Nonna's ramp 20, the Professor's coffee 20, Pip on two wheels 30, the Sergeant (a sixth driver with a siren) 30. Each works once per run.
 - Restarting a car within its first second costs nothing.
 - Each table has its own light and its own song. The rules are in `src/week.ts`, `src/core/crew.ts` and `src/core/tables.ts`.
+
+### The whole week, as built
+
+- 40 matches for seven nights: via; cafe1 or bench1; kitchen1 or felt1; cafe2 or piano1; bench2 or kitchen2; felt2 or piano2; desk. Eight more matches cost 20.
+- Four new tables, each with its own river: an Italian kitchen (spaghetti), a casino (feather boa), a grand piano (the strings), the police chief's desk (the phone cord).
+- Drawing pins puncture the first car over them, once; a flat car is slow and cannot make a jump. The helicopter sends police cars near it after whoever is in its light. The inspector follows no decoy and waits where the money was stopped last time.
+- New drivers: Lola throws the money 40, Uncle Boris rolls a firecracker 40, Otto's truck goes through a roadblock but cannot carry the money through it 50.
+- Loot goes from 70 on the first night to 200 on the last. The rules are in `src/core/later.ts`, `src/core/job.ts` and `src/week.ts`.
+- Still rough: the four new tables borrow the songs of the first three.
 
 ## Known problems
 
@@ -68,7 +77,7 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 1. Art style: done. The owner chose The plan, with light.
 2. Driving: done. The owner chose Loose handling. Camera over the table and gas by itself are the defaults.
 3. One complete job at final quality: done.
-4. The full game: plan approved. The first three nights are built and live on flwe.nl/decoy/ since 31 December 2026, at the owner's request. Newer work stays on its own branch until the owner says it can go live.
+4. The full game: plan approved. The first three nights are built and live on flwe.nl/decoy/ since 31 December 2026, at the owner's request. Newer work stays on its own branch until the owner says it can go live. The whole week is built on the working branch and not live.
 
 ## Learned while making the driving
 
@@ -103,6 +112,12 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 - An empty-handed car cannot board the boat in the first five seconds, or a start near the boat ends the run at once.
 - On a pale table the car lights must be weaker, or everything near a roadblock turns white.
 
+## Learned while making the whole week
+
+- A driver who reads the notes must be told the first cause. "You fell in the river" was useless when flat tyres were why.
+- Every road must work for somebody who follows the notes. The jump on the desk was too short for its run-up and quietly ended half of all weeks.
+- What costs matches is roadblocks, pins and head-on patrols, not how early the patrols wake.
+
 ## Open
 
-Is 24 (and later 40) the right number of matches for a person? So far only the computer player has been counted: a careful one finishes the three nights 7 times out of 9, a very careless one 4 out of 9. Also open: the title, the other four tables, and how the week ends.
+Is 40 the right number of matches for a person? So far only the computer player has been counted, see `test/weeks.ts`: it finishes 12 of 24 weeks, 5 of 12 when fairly careful and 7 of 12 when clumsier, so luck still weighs more than care. Also open: the title, nine more jobs, about three more drivers, and how the week ends.

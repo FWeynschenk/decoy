@@ -10,7 +10,7 @@ const flat = (x: number, y: number, rot = 0): Ramp => ({ x, y, len: 42, w: 15, h
 // ---------- Nonna's kitchen: a river of spaghetti ----------
 const pasta: River = { left: [[118, -40], [118, 14], [94, 52], [90, 84], [104, 120], [106, 180]], right: [[134, -40], [134, 14], [111, 52], [107, 84], [120, 120], [122, 180]] };
 const k1 = flat(100.5, 66), k2 = flat(111, 117), k3 = up(109, 13), LK = litter();
-LK.dominoes([[20, 57.5], [52, 57.5]]); LK.dominoes(arc(60, 92, 21, 3.4, 4.6, 9)); LK.dominoes([[142, 58], [180, 58]]); LK.heap('bean', 82, 28, 4, 40, 15); LK.heap('bean', 138, 84, 3, 24, 40); LK.heap('sugar', 184, 114, 4, 8, 63); LK.heap('sugar', 14, 104, 3, 6, 27); LK.wall(144, 118, 5, 4);
+LK.dominoes([[20, 57.5], [52, 57.5]]); LK.dominoes(arc(60, 92, 21, 3.4, 4.6, 9)); LK.dominoes([[142, 60.5], [170, 60.5]]); LK.heap('bean', 82, 28, 4, 40, 15); LK.heap('bean', 138, 84, 3, 24, 40); LK.heap('sugar', 184, 114, 4, 8, 63); LK.heap('sugar', 14, 104, 3, 6, 27); LK.wall(144, 118, 5, 4);
 LK.put('cork', [[86, 46], [50, 14], [136, 36], [210, 50], [30, 118], [174, 72]]); LK.put('cap', [[70, 64], [126, 100], [206, 24], [88, 118], [150, 12]]); LK.put('match', [[44, 66, .4], [130, 58, 1.1], [200, 60, 2]]);
 const KITCHEN = {
   look: 'kitchen' as const, river: pasta, ramps: [k1, k2, k3], things: LK.things,

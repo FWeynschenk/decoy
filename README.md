@@ -2,11 +2,11 @@
 
 One bank, one boat, 15 seconds, five getaway cars. You drive all of them, one after another, and every run you have already driven happens again around you.
 
-Working title. Three nights of the week can be played: five jobs on three tables, 24 matches, six drivers and four tricks. Early version, live at https://flwe.nl/decoy/
+Working title. The whole week can be played on this branch: seven nights, twelve jobs on seven tables, 40 matches, nine drivers and seven tricks. The four newest tables are rough and borrow their music. The live version at https://flwe.nl/decoy/ still has the first three nights.
 
     npm install
     npm run dev      # play
-    npm test         # the rules: can be won, can be lost, never by one car, repeats exactly
+    npm test         # the rules: can be won, can be lost, never by one car, repeats exactly; four jobs at a time
     npm run build    # one file: dist/index.html, opens by double-clicking
 
 A push to `main` runs the tests and publishes the game (`.github/workflows/publish.yml`).
@@ -17,7 +17,7 @@ A push to `main` runs the tests and publishes the game (`.github/workflows/publi
 - `src/score.ts`, `src/music.ts`, `src/audio.ts`: the music note by note, who plays when, and all other sound
 - `src/main.ts`: the flow, from plan to film
 - `src/week.ts`: nights, matches, money, and what is saved
-- `test/live.mjs`: the built page, in three parts: `hands` (keys, mouse, a pretend gamepad), `choices` (crew and shop), `weeks` (a whole week). `test/open.mjs`: every way of opening the file. `test/shoot.mjs`: pictures
+- `test/live.mjs`: the built page, in three parts: `hands` (keys, mouse, a pretend gamepad), `choices` (crew and shop), `weeks` (a whole week). `test/weeks.ts`: plays whole weeks without a screen and counts the matches, `node --experimental-strip-types test/weeks.ts <clumsiness> <first> <how many>`. `test/open.mjs`: every way of opening the file. `test/shoot.mjs`: pictures
 
 | | Keyboard | Gamepad | Mouse |
 |---|---|---|---|

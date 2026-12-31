@@ -50,3 +50,5 @@ kbd { font: 800 .74em 'Anybody Variable'; background: var(--ink); color: var(--s
 :is([data-mode=title], [data-mode=film], [data-mode=still], [data-mode=night], [data-mode=end]) :is(#crew, #clock, #tags, #note, #keys, #corner) { opacity: 0 !important; visibility: hidden } :is([data-mode=title], [data-mode=film]) #box { opacity: 0 } [data-mode=still] #crew { opacity: 0 }
 #hud.aside #note { left: 60% } #hud.aside #keys { left: 60% }
 #paper .stamp + h2 { margin-top: .3em }
+
+#hud[data-mode=end] #paper { width: 33em; padding: 1.5em 2em 1.4em } #hud[data-mode=end] #paper h2 { font-size: 2.6em; margin: 0 0 .1em } #hud[data-mode=end] #paper p { margin: 0 } #hud[data-mode=end] #paper table { font-size: 1.02em; margin: .2em 0 .3em } #hud[data-mode=end] #paper td { padding: .24em 0 } #hud[data-mode=end] #paper td small { display: inline; margin-left: .7em } #hud[data-mode=end] #paper .btns { grid-template-columns: 1fr 1fr; margin-top: .6em }
