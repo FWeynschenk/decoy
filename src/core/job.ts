@@ -90,7 +90,7 @@ export class Job {
       if (w.auto) drive(c, this.home(c), { ...COP, top: w.bag ? 32 : 34 }, W, this.hits); else if (!w.tape) { if (input.trick && this.trick(w)) does = w.i; if (w.thin > 0) { w.thin -= DT; if (w.thin <= 0 && W.at(c.x, c.y) < HW + .15) w.thin = DT; } w.lean += ((w.thin > 0 ? 1 : 0) - w.lean) * .16; c.hw = mix(HW, .5, clamp(w.lean * 1.15)); drive(c, w.thin > 0 ? { ...input, steer: input.steer * .7, slide: false } : input, this.tune(w), W, this.hits); } this.heard(w);
       if (c.z < .3 && W.wet(c.x, c.y)) { this.ev('sunk', c.x, c.y, w.i); this.stop(w, St.sunk); continue; }
       const m = this.money; if (!w.bag && m.on < 0 && Math.hypot(c.x - m.x, c.y - m.y) < 5.4) { w.bag = true; m.on = w.i; this.ev('pick', m.x, m.y, w.i); } if (w.bag) { m.x = c.x; m.y = c.y; }
-      if (Math.hypot(c.x - ex, c.y - ey) < er) { this.stop(w, St.away); this.ev(w.bag ? 'win' : 'away', c.x, c.y, w.i); if (w.bag) this.won = true; }
+      /* nobody leaves empty-handed before the job has begun */ if (Math.hypot(c.x - ex, c.y - ey) < er && (w.bag || w.auto || this.t > 5)) { this.stop(w, St.away); this.ev(w.bag ? 'win' : 'away', c.x, c.y, w.i); if (w.bag) this.won = true; }
     }
     for (const p of cops) {
       const q = p.c; if (p.st) { this.tumble(p); continue; } if (p.post) continue;

@@ -47,13 +47,22 @@ export class Sound {
     else if (k === 'cap') { for (const f of [2350, 3710, 5230]) this.tone(t, .22, f * (1 + r * .03), f, .06 * p + .015); }
     else if (k === 'land') { this.tone(t, .16, 95, 45, .7 * p + .15); this.burst(t, .09, 'lowpass', 700, .7, .5 * p + .1); }
     else { this.tone(t, .17, 130, 48, .75 * p); this.burst(t, .12, 'lowpass', 900 + 900 * p, .7, .75 * p);
-      if (k === 'cup') { for (const [f, g] of [[1830, 1], [2960, .6], [4420, .35]]) this.tone(t, .9, f, f * .998, .12 * p * g); } else if (k === 'tin' || k === 'bank') { for (const [f, g] of [[410, 1], [655, .8], [1130, .6], [1890, .4]]) this.tone(t, .38, f, f * .99, .14 * p * g, 'triangle'); } else if (k === 'ashtray') { for (const f of [1240, 2050]) this.tone(t, .4, f, f * .995, .1 * p); } else this.burst(t + .008, .06, 'bandpass', 420 + r * 120, 2, .7 * p); }
+      if (/^(cup|plate|bottle|sugarbowl)$/.test(k)) { for (const [f, g] of [[1830, 1], [2960, .6], [4420, .35]]) this.tone(t, .9, f, f * .998, .12 * p * g); } else if (/^(tin|bank|till|safe|toolbox|saw|padlock|slider|teeth|spool|paint)$/.test(k)) { for (const [f, g] of [[410, 1], [655, .8], [1130, .6], [1890, .4]]) this.tone(t, .38, f, f * .99, .14 * p * g, 'triangle'); } else if (k === 'ashtray') { for (const f of [1240, 2050]) this.tone(t, .4, f, f * .995, .1 * p); } else this.burst(t + .008, .06, 'bandpass', 420 + r * 120, 2, .7 * p); }
   }
   // ---------- the job ----------
   private go(f: (t: number) => void) { const c = this.c; if (c && !this.muted) f(c.currentTime); }
   /** Metal, glass, and the match that catches. */
   crash(pw: number, far: number) { this.go(t => { const v = Math.exp(-far / 70) * clamp(pw, .5, 1.3); this.tone(t, .4, 120, 32, 1.1 * v); this.burst(t, .3, 'lowpass', 1500, .7, 1.1 * v, .8); this.burst(t + .02, .5, 'bandpass', 3100, 1.2, .45 * v, .8); for (const [f, g] of [[312, 1], [521, .9], [887, .7], [1490, .5], [2310, .35]]) this.tone(t + .01, .7, f, f * .97, .15 * v * g, 'triangle'); for (let i = 0; i < 9; i++) this.tone(t + .06 + i * .045 + Math.random() * .03, .12, 3000 + Math.random() * 3500, 2800, .05 * v); this.strike(t + .16, v); }); }
   private strike(t: number, v: number) { const c = this.c!, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; b.type = 'bandpass'; b.Q.value = .8; b.frequency.setValueAtTime(5200, t); b.frequency.exponentialRampToValueAtTime(900, t + .7); g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.5 * v, t + .09); g.gain.exponentialRampToValueAtTime(.001, t + 1.1); s.connect(b).connect(g); g.connect(this.out); g.connect(this.room); s.start(t, .3, 1.2); }
+  /** Head over a striking strip, and it catches. */
+  spark() { this.go(t => this.strike(t, .8)); }
+  /** One of the four tricks. */
+  trick(k: string, far = 0) { const v = Math.exp(-far / 80); this.go(t => {
+    if (k === 'ramp') { this.burst(t, .05, 'lowpass', 1800, .8, .6 * v, .5); this.tone(t, .1, 260, 130, .4 * v, 'triangle'); for (let i = 0; i < 5; i++) this.tone(t + .07 + i * .045, .06, 420 - i * 30, 300, .2 * v * (1 - i * .17), 'triangle'); }
+    if (k === 'coffee') { this.burst(t, .95, 'bandpass', 900, 1.1, .5 * v, .3); for (let i = 0; i < 12; i++) this.tone(t + i * .075, .06, 260 + rnd(i) * 240, 420 + rnd(i * 3) * 300, .13 * v); }
+    if (k === 'thin') { this.burst(t, .5, 'bandpass', 2300, 7, .34 * v, .3); this.tone(t, .45, 320, 760, .16 * v, 'triangle'); }
+    if (k === 'siren') for (let i = 0; i < 4; i++) { this.tone(t + i * .36, .18, 740, 740, .2 * v, 'square'); this.tone(t + .18 + i * .36, .18, 555, 555, .2 * v, 'square'); } }); }
+  skidOut(far = 0) { const v = Math.exp(-far / 80); this.go(t => { this.burst(t, .8, 'bandpass', 1300, 5, .5 * v, .3); this.tone(t, .7, 700, 380, .1 * v, 'sawtooth'); }); }
   splash() { this.go(t => { this.burst(t, .7, 'lowpass', 900, .7, .8); this.burst(t + .08, .5, 'bandpass', 2400, .8, .3); for (let i = 0; i < 5; i++) this.tone(t + .15 + i * .07, .07, 300 + i * 70, 620 + i * 90, .12); }); }
   cash() { this.go(t => { for (let i = 0; i < 7; i++) this.burst(t + i * .045, .035, 'highpass', 3400 + i * 200, .7, .2, .2); this.tone(t + .34, .5, 2093, 2093, .13); this.tone(t + .4, .7, 2637, 2637, .13); }); }
   caught() { this.go(t => { this.tone(t, .2, 392, 370, .22, 'square'); this.tone(t + .2, .5, 262, 233, .22, 'square'); }); }

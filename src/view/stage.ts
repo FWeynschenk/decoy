@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TAU, clamp, damp, mix, rnd, smooth, wrap } from '../core/math.ts';
 import { DT, HL, HW } from '../core/car.ts';
 import { DRIVERS } from '../core/crew.ts';
+import { LOOKS } from './looks.ts';
 import { CREW, LEN, St, type Ev, type Job, type Noise, type Snap } from '../core/job.ts';
 import { at, between, shotTime, type Moment, type Shot } from '../core/film.ts';
 import type { ThingKind, World } from '../core/world.ts';
@@ -136,7 +137,7 @@ export class Stage {
     const night = clamp((1 - L) / Math.max(.01, 1 - m.lamp)), on = m.neon ? (Math.sin(this.real * 2.1) > -.55 ? 1 : .35) * (.93 + .07 * Math.sin(this.real * 71)) : 1; this.win.map = this.gobo[m.neon ? 1 : 0]; this.win.color.set(m.winC); this.win.intensity = m.win * 470000 * on * mix(.25, 1, night);
     this.hemi.color.copy(LAMPC).lerp(this.ca.set(m.sky), night); this.hemi.groundColor.copy(LAMPG).lerp(this.cb.set(m.ground), night); this.hemi.intensity = mix(.55, m.hemi, night); this.scene.environmentIntensity = mix(.3, m.env, night); U.uAmb.value = mix(1, m.amb, night); U.uAmbC.value.copy(WHITE).lerp(this.cb.set(m.ambC), night);
     // all the small lights
-    const K = m.cars * mix(.4, 1, 1 - L), lm = this.lm; lm.begin(); this.beams.begin(); this.beams.mat.uniforms.k.value = .085 * K; [...cars, ...cops].forEach(c => lm.block(c.x, c.y, c.a, HL * .97, HW * .93));
+    const K = m.cars * (LOOKS[this.world.town.look].glare ?? 1) * mix(.4, 1, 1 - L), lm = this.lm; lm.begin(); this.beams.begin(); this.beams.mat.uniforms.k.value = .085 * K; [...cars, ...cops].forEach(c => lm.block(c.x, c.y, c.a, HL * .97, HW * .93));
     const all = [...cars, ...cops], front = (c: Snap, r: number, g: number, b: number, id: number, reach = 84, z = 0) => { const fx = Math.cos(c.a), fy = Math.sin(c.a), px = c.x + fx * (HL - .05), py = c.y + fy * (HL - .05); lm.add(0, px, py, c.a, reach, r * K, g * K, b * K, id); for (const e of [-1, 1]) this.beams.add(px - fy * e * .95, 1.05 + c.z + z, py + fx * e * .95, c.a + e * .03, r * .42, g * .42, b * .42); };
     all.forEach((c, i) => { const g = this.glow[i < cars.length ? job.crew[i] : DRIVERS.length + i - cars.length].value, fx = Math.cos(c.a), fy = Math.sin(c.a); if (i < cars.length) { const live = c.st === St.go || c.st === St.away || c.st === St.caught, br = c.brake ? 2.4 : 1, q = BEAM[job.crew[i]], ph = t * 9, si = c.loud ? 1 : 0; g.set(live ? 1 : 0, live ? br * .8 : 0, si * Math.max(0, Math.sin(ph)), si * Math.max(0, -Math.sin(ph))); if (!live) return; if (si) lm.add(1, c.x, c.y, 0, 60, 3.4 * K, 3.4 * K, 3.4 * K, i, ph * .5); front(c, 2.5 * q.r, 2.4 * q.g, 2.4 * q.b, i); lm.add(2, c.x - fx * 4, c.y - fy * 4, 0, 11 + br * 2, .8 * K * br, .03, .015, i); return; }
       const k = !c.st && c.on ? 1 : 0, a = t * 7 + this.real * .0 + (i - cars.length) * 1.7, post = this.world.town.cops[i - cars.length].post; g.set(k, k * .6, k * Math.pow(Math.max(0, Math.sin(a)), .6), k * Math.pow(Math.max(0, -Math.sin(a)), .6)); if (!k) return; if (!post) front(c, 1.25, 1.55, 1.95, i, 70); lm.add(1, c.x, c.y, 0, 44, 2.4 * K, 2.4 * K, 2.4 * K, i, a * .5); });

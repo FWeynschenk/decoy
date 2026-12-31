@@ -63,13 +63,13 @@ const BENCH = {
   notes: [['Zip Street', 118, 44, 58, 0, false], ['Lower Pocket', 38, 87.5, 58, 0, false], ['Hem', 100, 123.5, 58, 0, false]] as Town['notes'],
 };
 export const BENCH1 = job(BENCH, {
-  id: 'bench1', name: 'The lock on the bench', line: 'Mind the gap. It has teeth.', pay: 80, sea: 1, bank: box('till', 0, 22, 15, 32, 9), boat: [212, 116, 8.5],
+  id: 'bench1', name: 'The lock on the bench', line: 'Mind the gap. It has teeth.', pay: 80, sea: 1, bank: box('safe', 0, 22, 15, 32, 9), boat: [212, 116, 8.5],
   starts: [[17, 13, 0], [96, 83, PI], [208, 86, PI / 2], [110, 18, PI / 2], [140, 120, PI]],
   cops: [...block(74, 66, PI / 2, 1), ...block(150, 66, PI / 2, 2), ...block(8.5, 66, PI / 2, 4), { x: 200, y: 36, a: 0, post: 3 }, { x: 104, y: 100, a: PI / 2, wait: 4 }, { x: 176, y: 90, a: -PI / 2, wait: 4.2 }, { x: 208, y: 104, a: -PI / 2, wait: 5 }],
   notes: [['the lock', 24, 22.5, 70, -.1, true], ['boat!', 194, 109, 78, -.03, true], ['fly?', 186, 41, 76, -.08, true], ['police?', 90, 56, 56, .06, true]],
 });
 export const BENCH2 = job(BENCH, {
-  id: 'bench2', name: 'Up the trouser leg', line: 'Everything that can go wrong is already there.', pay: 100, sea: 1, bank: box('till', 0, 104, 15, 34, 9), boat: [212, 13, 8.5],
+  id: 'bench2', name: 'Up the trouser leg', line: 'Everything that can go wrong is already there.', pay: 100, sea: 1, bank: box('safe', 0, 104, 15, 34, 9), boat: [212, 13, 8.5],
   ramps: [s1, s2], more: quay('teeth', zip, [[190, 210]]),
   starts: [[15, 100, -PI / 2], [40, 49, 0], [212, 40, -PI / 2], [68, 112, -PI / 2], [150, 13, PI]],
   cops: [...block(74, 66, PI / 2, 1), ...block(150, 66, PI / 2, 2), ...block(8.5, 66, PI / 2, 4), { x: 110, y: 30, a: -PI / 2, wait: 3 }, { x: 153, y: 28, a: PI / 2, wait: 3.4 }, { x: 190, y: 14, a: PI, wait: 3.6 }, { x: 208, y: 52, a: -PI / 2, wait: 4.4 }],
