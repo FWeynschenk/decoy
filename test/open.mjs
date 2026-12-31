@@ -13,4 +13,8 @@ await Promise.all([
   go('script alone, on an empty page', async p => { await p.setContent('<body></body>'); await p.addScriptTag({ content: script[1], type: 'module' }); }),
   go('without WebGL it says so', p => p.goto(file.href), '#paper h2', { init: () => { HTMLCanvasElement.prototype.getContext = () => null; } }),
 ]);
+// Every font in the built page must be one the browser accepts: a compressor once broke the title, and only the built page showed it.
+{ const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); await p.goto(file.href); await p.waitForSelector('#title h1', { state: 'attached' });
+  const fonts = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].flatMap(m => [...m[1].matchAll(/[{;\s]font:\s*([^;}]+)/g)].map(q => q[1].replace(/\s*!important/, '').trim()));
+  const [wrong, size, family] = await p.evaluate(l => { const c = getComputedStyle(document.querySelector('#title h1')); return [l.filter(f => !CSS.supports('font', f)), parseFloat(c.fontSize), c.fontFamily]; }, fonts), ok = fonts.length > 20 && !wrong.length && size > 150 && /Anybody/.test(family); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', `${fonts.length} fonts, title ${Math.round(size)} px in ${family}`, wrong.join(' | ')); await p.close(); }
 await b.close(); process.exit(bad ? 1 : 0);
