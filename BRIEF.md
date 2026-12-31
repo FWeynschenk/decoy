@@ -36,10 +36,13 @@ The real rules are in `src/core/job.ts`.
 - Fewer cars leave more money. Money buys drivers and tricks, never "5% faster".
 - Drivers handle differently, and most have one trick. Tricks should combine: car 2 leaves a ramp, and car 1 flies over it.
 - Menus lie on the table: the map, photos of the crew, the matchbox.
+- The drivers are painted wooden pegs, as if from a board game, photographed with their own car (`src/view/people.ts`). Each has a face, an engine sound and a last word when the job is won or lost.
+- The cars are die-cast toys. Every car can be told apart from above by its own things: a ramp on the roof, logs, a coffee pot, an open top.
+- Every table has things that live: the stopwatch on the map runs the 15 seconds, the radio in the bar and the bulb on the workbench follow the music, coffee steams. All of it follows the clock or the beat, so rewind and film need nothing extra.
 - Later: unlocks through clever wins, a daily job, single jobs with fewer cars, saving the film as a video.
 - Left out: online play, long story scenes, driving around without a job.
 
-Order: **three nights first** (done), then **the whole week with rough tables** (done and live), then **final quality everywhere** (the four new tables have their own art and music, waiting for the owner to play), then extra modes.
+Order: **three nights first** (done), then **the whole week with rough tables** (done and live), then **final quality everywhere** (done: seven tables, all the music and nine drivers; the last three tables and the drivers are not live yet), then extra modes.
 
 ### The three nights, as built
 

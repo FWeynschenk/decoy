@@ -1,9 +1,14 @@
 // All sound is made here, from noise and sums of sines; there are no recordings.
 import { clamp, damp, mix, rnd, smooth } from './core/math.ts';
-import { LOOSE, type Hit } from './core/car.ts';
+import type { Hit } from './core/car.ts';
+import type { Kind } from './core/crew.ts';
 import { St, type Frame, type Snap } from './core/job.ts';
 
+/** How every engine differs from the big eight it is made from: pitch, how open it sounds, how much belly, how loud, and how unevenly it runs. */
+const MOTOR: Record<Kind, [number, number, number, number, number]> = { coupe: [1.14, 1.15, .9, 1, 0], muscle: [.8, .95, 2, 1.12, .06], van: [.92, .66, 1.3, .95, .03], mini: [1.46, 1.3, .4, .84, .04], sedan: [1, .62, 1.1, .8, 0], police: [1.06, .9, 1, .95, 0], truck: [.58, .72, 2.4, 1.15, .1], roadster: [1.28, 1.35, .6, .95, .02], wagon: [.86, .8, 1.4, 1, .28] };
+
 export class Sound {
+  private car: Kind = 'coupe';
   private c: AudioContext | null = null; private out!: GainNode; private room!: GainNode; private noise!: AudioBuffer; private eng!: AudioBufferSourceNode; private engLow!: BiquadFilterNode; private engGain!: GainNode; private sub!: OscillatorNode; private subGain!: GainNode; private skid!: GainNode; private squeal!: GainNode; private bands: BiquadFilterNode[] = []; private roll!: GainNode; private rollF!: BiquadFilterNode; private rpm = .2; private gear = 1; private shift = 0; private skidK = 0; private last = new Map<string, number>(); muted = false; private wail: { o: OscillatorNode; g: GainNode; p: StereoPannerNode }[] = []; private second = 0;
   get ctx() { return this.c; } get main() { return this.out; } get hall() { return this.room; }
   /** Browsers only allow sound after a key press or a click. */
@@ -23,15 +28,15 @@ export class Sound {
   mute(m: boolean) { this.muted = m; if (this.c) this.out.gain.setTargetAtTime(m ? 0 : .8, this.c.currentTime, .03); }
   quiet() { if (!this.c) return; for (const g of [this.engGain, this.subGain, this.skid, this.squeal, this.roll, ...this.wail.map(w => w.g)]) g.gain.setTargetAtTime(0, this.c.currentTime, .1); }
   /** What there is to hear in one frame of a job, from car `i`. `rate` is the speed of time. */
-  scene(f: Frame, i: number, rate: number, dt: number, vol: number) {
-    const c = this.c, m = f.cars[i]; if (!c || !m) return; const live = m.st === St.go, slow = clamp(Math.abs(rate), .3, 1.3); if (live) this.tick(m, m.bag ? 32 : LOOSE.top, dt, slow, vol); else for (const g of [this.engGain, this.subGain, this.skid, this.squeal, this.roll]) g.gain.setTargetAtTime(0, c.currentTime, .08);
+  scene(f: Frame, i: number, rate: number, dt: number, vol: number, kind: Kind, top: number) { this.car = kind;
+    const c = this.c, m = f.cars[i]; if (!c || !m) return; const live = m.st === St.go, slow = clamp(Math.abs(rate), .3, 1.3); if (live) this.tick(m, m.bag ? top * .9 : top, dt, slow, vol); else for (const g of [this.engGain, this.subGain, this.skid, this.squeal, this.roll]) g.gain.setTargetAtTime(0, c.currentTime, .08);
     const near = f.cops.filter(p => !p.st && p.on).map(p => ({ p, d: Math.hypot(p.x - m.x, p.y - m.y) })).sort((a, b) => a.d - b.d); this.wail.forEach((w, k) => { const q = near[k], t = c.currentTime; if (!q) { w.g.gain.setTargetAtTime(0, t, .1); return; } const high = (t * 1.9 * slow + k * .37) % 1 < .5; w.o.frequency.setTargetAtTime((high ? 640 : 480) * (1 + k * .03) * slow, t, .015); w.g.gain.setTargetAtTime(vol * .15 * Math.exp(-q.d / 38), t, .06); w.p.pan.setTargetAtTime(clamp((q.p.x - m.x) / 45, -.9, .9), t, .05); });
   }
   private tick(car: Snap, top: number, dt: number, slow: number, vol: number) {
     const c = this.c; if (!c) return; const t = c.currentTime, sp = Math.hypot(car.vx, car.vy), v = Math.abs(-car.vx * Math.sin(car.a) + car.vy * Math.cos(car.a)), u = sp / top, step = [0, .3, .52, .76, 1.2];
     this.shift -= dt; if (u > step[this.gear] && this.gear < 4 && !car.air) { this.gear++; this.shift = .11; } else if (this.gear > 1 && u < step[this.gear - 1] - .09) { this.gear--; this.shift = .07; }
-    const lo = step[this.gear - 1] * .62, want = car.air ? 1.12 : clamp((u - lo) / (step[this.gear] - lo), .12, 1.05) + car.sl * clamp(v / 26) * .22; this.rpm = damp(this.rpm, want, this.shift > 0 ? 22 : 9, dt); const gas = this.shift > 0 ? .15 : car.gas, rate = mix(.75, 3.5, this.rpm) * slow;
-    this.eng.playbackRate.setTargetAtTime(rate, t, .02); this.engLow.frequency.setTargetAtTime(mix(620, 2700, this.rpm) * mix(.5, 1.7, gas), t, .03); this.engGain.gain.setTargetAtTime(vol * mix(.12, .23, gas) * mix(.7, 1, this.rpm), t, .03); this.sub.frequency.setTargetAtTime(rate * 38, t, .02); this.subGain.gain.setTargetAtTime(.06 * mix(.5, 1, gas), t, .03);
+    const lo = step[this.gear - 1] * .62, want = car.air ? 1.12 : clamp((u - lo) / (step[this.gear] - lo), .12, 1.05) + car.sl * clamp(v / 26) * .22; this.rpm = damp(this.rpm, want, this.shift > 0 ? 22 : 9, dt); const gas = this.shift > 0 ? .15 : car.gas, [pitch, open, belly, loud, limp] = MOTOR[this.car], rate = mix(.75, 3.5, this.rpm) * slow * pitch, miss = limp && Math.random() < limp * .22 ? .25 : 1;
+    this.eng.playbackRate.setTargetAtTime(rate, t, .02); this.engLow.frequency.setTargetAtTime(mix(620, 2700, this.rpm) * mix(.5, 1.7, gas) * open, t, .03); this.engGain.gain.setTargetAtTime(vol * mix(.12, .23, gas) * mix(.7, 1, this.rpm) * loud * miss, t, .03); this.sub.frequency.setTargetAtTime(rate * 38, t, .02); this.subGain.gain.setTargetAtTime(.06 * mix(.5, 1, gas) * belly * vol, t, .03);
     const s = car.air ? 0 : Math.max(smooth(3, 15, v), car.brake && sp > 9 ? .55 : 0); this.skidK = damp(this.skidK, s, s > this.skidK ? 26 : 12, dt); this.skid.gain.setTargetAtTime(vol * this.skidK * .2, t, .015); this.squeal.gain.setTargetAtTime(vol * Math.pow(this.skidK, 1.6) * .2, t, .02); const f = mix(.82, 1.16, clamp(sp / 34)) * (1 + Math.sin(t * 31) * .012 + clamp(v / 30) * .08); [720, 1090, 1640].forEach((q, i) => this.bands[i].frequency.setTargetAtTime(q * f, t, .03));
     this.roll.gain.setTargetAtTime(car.air ? .01 : clamp(sp / 34) * .15, t, .05); this.rollF.frequency.setTargetAtTime(160 + sp * 16, t, .05);
   }
@@ -47,7 +52,7 @@ export class Sound {
     else if (k === 'cap') { for (const f of [2350, 3710, 5230]) this.tone(t, .22, f * (1 + r * .03), f, .06 * p + .015); }
     else if (k === 'land') { this.tone(t, .16, 95, 45, .7 * p + .15); this.burst(t, .09, 'lowpass', 700, .7, .5 * p + .1); }
     else { this.tone(t, .17, 130, 48, .75 * p); this.burst(t, .12, 'lowpass', 900 + 900 * p, .7, .75 * p);
-      if (/^(cup|plate|bottle|sugarbowl)$/.test(k)) { for (const [f, g] of [[1830, 1], [2960, .6], [4420, .35]]) this.tone(t, .9, f, f * .998, .12 * p * g); } else if (/^(tin|bank|till|safe|toolbox|saw|padlock|slider|teeth|spool|paint)$/.test(k)) { for (const [f, g] of [[410, 1], [655, .8], [1130, .6], [1890, .4]]) this.tone(t, .38, f, f * .99, .14 * p * g, 'triangle'); } else if (k === 'ashtray') { for (const f of [1240, 2050]) this.tone(t, .4, f, f * .995, .1 * p); } else this.burst(t + .008, .06, 'bandpass', 420 + r * 120, 2, .7 * p); }
+      if (/^(cup|plate|bottle|sugarbowl)$/.test(k)) { for (const [f, g] of [[1830, 1], [2960, .6], [4420, .35]]) this.tone(t, .9, f, f * .998, .12 * p * g); } else if (/^(tin|bank|till|safe|toolbox|saw|padlock|slider|teeth|spool|paint|stopwatch|radio|drill)$/.test(k)) { for (const [f, g] of [[410, 1], [655, .8], [1130, .6], [1890, .4]]) this.tone(t, .38, f, f * .99, .14 * p * g, 'triangle'); } else if (k === 'ashtray') { for (const f of [1240, 2050]) this.tone(t, .4, f, f * .995, .1 * p); } else this.burst(t + .008, .06, 'bandpass', 420 + r * 120, 2, .7 * p); }
   }
   // ---------- the job ----------
   private go(f: (t: number) => void) { const c = this.c; if (c && !this.muted) f(c.currentTime); }

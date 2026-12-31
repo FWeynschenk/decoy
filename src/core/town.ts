@@ -12,7 +12,7 @@ solids.push(
   // west of the river
   box('matchbox', 38, 30, 31, 24, 5.5, -.03), box('matchbox2', 90, 32, 41, 26, 5, .025), disc('cup', 50, 67, 14, 12), box('cards2', 46, 97.5, 39, 11, 4, .02), box('cigs', 86, 76, 20, 30, 8, .02), box('tin', 117.5, 75, 16.5, 34, 5, -.02),
   // east of it
-  box('cards', 187, 36, 22, 29, 5, .03), disc('ashtray', 187, 84, 12, 5),
+  box('stopwatch', 187, 36, 22, 29, 5, .03), disc('ashtray', 187, 84, 12, 5),
 );
 /** Pencils along the water, and matches along the bridges, so nobody drives in by accident. */
 function quay(side: 0 | 1, y0: number, y1: number) { const o = side ? 1.1 : -1.1, x0 = bank(river, y0)[side] + o, x1 = bank(river, y1)[side] + o, l = Math.hypot(x1 - x0, y1 - y0); solids.push(box('pencil', (x0 + x1) / 2, (y0 + y1) / 2, l, 2.2, 2.2, Math.atan2(y1 - y0, x1 - x0), .5)); }

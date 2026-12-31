@@ -2,7 +2,7 @@
 
 One bank, one boat, 15 seconds, five getaway cars. You drive all of them, one after another, and every run you have already driven happens again around you.
 
-Working title. The whole week can be played: seven nights, twelve jobs on seven tables, 40 matches, nine drivers and seven tricks. Every table has its own art and music. Early version; https://flwe.nl/decoy/ may be older than this code.
+Working title. The whole week can be played: seven nights, twelve jobs on seven tables, 40 matches, nine drivers and seven tricks. Every table has its own art and music. Every driver has a face, a car and an engine of their own. Early version; https://flwe.nl/decoy/ may be older than this code.
 
     npm install
     npm run dev      # play
