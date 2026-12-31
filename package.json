@@ -1,0 +1,28 @@
+{
+  "name": "decoy",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings test/styles.test.ts"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/anybody": "^6.0.2",
+    "@fontsource-variable/big-shoulders-display": "^6.0.2",
+    "@fontsource/caveat-brush": "^6.0.1",
+    "@fontsource/monoton": "^6.0.0",
+    "@fontsource/shrikhand": "^6.0.0",
+    "@fontsource/special-elite": "^6.0.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

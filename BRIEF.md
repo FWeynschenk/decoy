@@ -45,6 +45,21 @@ The sketch's own demo player loses with three cars and wins with the fourth, usi
 
 The sketch borrows 1960s cut-paper film titles. That is a first idea and not a decision. Two styles are taken: Tektonika is a constructivist poster, Wendingen uses woodcut and other print techniques.
 
+## Steps
+
+1. Art style: four playable styles on one page (`styles/`). Waiting for the owner's choice.
+2. Driving: one car, one street, until sliding around is fun.
+3. One complete job at final quality.
+4. The full game, after a plan.
+
+## Learned while making the styles
+
+- One good ram has to open the whole roadblock. When it took two, opening a road cost too much and the trick did not read.
+- Everything on screen is drawn from the recording at a given time, so rewind, slow motion and split screen come for free. Keep that in the real game.
+- The road each car has driven should stay visible, and so should the road an earlier car is about to drive. That is what lets you plan.
+- A low camera behind the car looks best and hides the town, so it needs a map. A high slanted camera shows two to three crossings and needs none.
+- Police cars must differ from the crew in more than colour, because every crew car already has its own.
+
 ## Open
 
 Art style, camera, title, setting and city, the shape of a whole playthrough, music.

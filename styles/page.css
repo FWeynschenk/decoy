@@ -1,0 +1,11 @@
+@import '@fontsource-variable/anybody/wdth.css';
+* { box-sizing: border-box } html, body { margin: 0; height: 100%; background: #101014; overflow: hidden; user-select: none; -webkit-user-select: none }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none }
+#hud { position: fixed; inset: 0; pointer-events: none; overflow: hidden; font-size: min(1.111vw, 1.975vh) }
+#bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: stretch; background: #101014; color: #f4f4f0; font: 500 13px/1 'Anybody Variable', system-ui, sans-serif; border-radius: 9px; padding: 4px; transition: opacity .3s, transform .3s; white-space: nowrap; z-index: 9 }
+#bar.quiet { opacity: .0 } #bar:hover { opacity: 1 }
+#bar button { all: unset; cursor: pointer; padding: 10px 14px; border-radius: 6px; color: #b9b9b4 } #bar button b { font-weight: 800; margin-right: 6px; color: #77777a } #bar button:hover { color: #fff } #bar button.on { background: #f4f4f0; color: #101014 } #bar button.on b { color: #8a8a86 } #bar button:focus-visible { outline: 2px solid #fff }
+#bar i { width: 1px; background: #3a3a40; margin: 6px 6px } #bar .go { color: #fff; font-weight: 700 }
+#fps { position: fixed; right: 12px; bottom: 66px; pointer-events: none; font: 12px/1.4 ui-monospace, monospace; color: #fff; background: #101014; padding: 6px 9px; border-radius: 6px; display: none; white-space: pre; z-index: 9 }
+@media (max-width: 860px) { #bar { font-size: 11px; bottom: 6px } #bar button { padding: 8px 7px } #bar i { margin: 5px 2px } #bar button b { margin-right: 3px } }
+@media (max-width: 600px) { #bar { font-size: 9px } #bar button { padding: 7px 4px } #bar button b { display: none } }
