@@ -28,13 +28,26 @@ The owner has thirteen earlier browser games and calls them "fine, not great". T
 
 The real rules are in `src/core/job.ts`.
 
-## Around it (a proposal, not decided)
+## The full game (decided)
 
-- A crew robs its way through a city in a week. Every night you pick one of a few jobs of three to five minutes. A failed job ends the week.
-- Money buys drivers, cars and tricks: oil slick, ramp truck, fake police car, a tunnel only you know. They should combine in surprising ways.
-- The more you take, the more the police bring: roadblocks, helicopter, spikes.
-- Finishing with fewer cars pays more.
-- The film can be saved and shared.
+**One week, seven nights, one box of 40 matches.** Every drive burns a match, because the clock is one. Matches saved tonight are extra tries later. When the box is empty, the week is over. There is an option for endless matches, and the game saves after every drive.
+
+- Each night you pick one of two or three jobs, choose who drives, and rob the place. Every table has its own river.
+- Fewer cars leave more money. Money buys drivers and tricks, never "5% faster".
+- Drivers handle differently, and most have one trick. Tricks should combine: car 2 leaves a ramp, and car 1 flies over it.
+- Menus lie on the table: the map, photos of the crew, the matchbox.
+- Later: the police add drawing pins, a helicopter and an inspector who remembers where you drove. Unlocks through clever wins, a daily job, single jobs with fewer cars, saving the film as a video.
+- Left out: online play, long story scenes, driving around without a job.
+
+Order: **three nights first** (built, waiting for the owner to play), then the whole week with rough tables, then final quality everywhere, then extra modes.
+
+### The three nights, as built
+
+- 24 matches. Night 1 is the Via Sette job with a fixed crew, to teach the idea. Nights 2 and 3 offer the bar or the workbench.
+- A job leaves its loot minus 10 (thousand) for every car used. Loot is 70, 80 and 100.
+- Tricks: Nonna's ramp 20, the Professor's coffee 20, Pip on two wheels 30, the Sergeant (a sixth driver with a siren) 30. Each works once per run.
+- Restarting a car within its first second costs nothing.
+- Each table has its own light and its own song. The rules are in `src/week.ts`, `src/core/crew.ts` and `src/core/tables.ts`.
 
 ## Known problems
 
@@ -54,8 +67,8 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 
 1. Art style: done. The owner chose The plan, with light.
 2. Driving: done. The owner chose Loose handling. Camera over the table and gas by itself are the defaults.
-3. One complete job at final quality: in progress, first version live on flwe.nl/decoy/ since 31 December 2026 at the owner's request.
-4. The full game, after a plan.
+3. One complete job at final quality: done, live on flwe.nl/decoy/ at the owner's request. Newer work stays on its own branch until the owner says it can go live.
+4. The full game: plan approved. The first three nights are built and wait for the owner to play them.
 
 ## Learned while making the driving
 
@@ -72,8 +85,8 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 - A low camera behind the car looks best and hides the town, so it needs a map. A high slanted camera shows two to three crossings and needs none.
 - Police cars must differ from the crew in more than colour, because every crew car already has its own.
 - Light in The plan tells the story. The lamp is on while the crew plans and goes out when the clock starts; then headlights, police beacons and fires light the table. A crash strikes a match. When the job works, the lamp comes back on.
-- Small lights go into one light map of the table that every material reads (`styles/looks/tablelight.ts`), and things that never move share one shadow caster. Do not add real lights per car.
-- There are three kinds of light to choose from (key L): Lights out, Neon sign, Swinging lamp. They could become different nights or different jobs.
+- Small lights go into one light map of the table that every material reads (`src/view/light.ts`), and things that never move share one shadow caster. Do not add real lights per car.
+- There are three kinds of light to choose from (key L): Lights out, Neon sign, Swinging lamp. Now every table has its own.
 
 ## Learned while making the first job
 
@@ -82,6 +95,14 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 - The music is exactly as long as a job, 15 seconds. Every car brings an instrument and takes it along when it is stopped.
 - Film shots last whole beats, so every cut falls on the music.
 
+## Learned while making the three nights
+
+- What the player did is saved as steering and pedals, not as places, and driven again when the game is loaded. Steering is rounded before it is used, so the saved run is exactly the run.
+- A roadblock is two cars with a gap that is only wide enough on two wheels.
+- The last jobs may punish the obvious road, as long as another road works without tricks.
+- An empty-handed car cannot board the boat in the first five seconds, or a start near the boat ends the run at once.
+- On a pale table the car lights must be weaker, or everything near a roadblock turns white.
+
 ## Open
 
-Title, setting and city, the shape of a whole playthrough, music.
+Is 24 (and later 40) the right number of matches for a person? So far only the computer player has been counted: a careful one finishes the three nights 7 times out of 9, a very careless one 4 out of 9. Also open: the title, the other four tables, and how the week ends.

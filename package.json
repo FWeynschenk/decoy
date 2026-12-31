@@ -6,19 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "styles": "STYLES=1 vite",
     "check": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings test/job.test.ts && node --experimental-strip-types --no-warnings test/styles.test.ts"
+    "test": "node --experimental-strip-types --no-warnings test/job.test.ts && node --experimental-strip-types --no-warnings test/week.test.ts"
   },
   "dependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
     "@fontsource-variable/anybody": "^6.0.2",
-    "@fontsource-variable/big-shoulders-display": "^6.0.2",
     "@fontsource/caveat-brush": "^6.0.1",
-    "@fontsource/monoton": "^6.0.0",
-    "@fontsource/shrikhand": "^6.0.0",
     "@fontsource/special-elite": "^6.0.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
