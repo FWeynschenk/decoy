@@ -14,7 +14,7 @@ The owner has thirteen earlier browser games and calls them "fine, not great". T
 4. Car 1 arrives where it was stopped, nobody stops it, and it drives on.
 5. The money reaches the boat, and the player sees the film: every car at once, in one chase they directed themselves.
 
-## Rules in the sketch that work
+## Rules that work
 
 - Police chase the nearest car, whether or not it has the money. That is what makes a decoy.
 - Ramming takes out both cars, so opening a road always costs a driver.
@@ -23,7 +23,7 @@ The owner has thirteen earlier browser games and calls them "fine, not great". T
 - Police are simulated anew in every run. They react to the new car, so earlier runs can end differently.
 - 15 seconds, five cars, a clock everyone shares.
 
-The sketch's own demo player loses with three cars and wins with the fourth, using only these rules.
+They were tried in a first sketch (now only in the git history) and again in `styles/sim.ts`.
 
 ## Around it (a proposal, not decided)
 
@@ -36,21 +36,30 @@ The sketch's own demo player loses with three cars and wins with the fourth, usi
 ## Known problems
 
 - The first minute has to teach an unusual idea without a wall of text.
-- Driving must feel great by itself before the trick starts. In the sketch it is only acceptable.
+- Driving must feel great by itself before the trick starts.
 - From straight above, the cars look small and it reads as a small web game. A lower, closer camera is probably needed, but the player must still see enough of town to plan.
 - It must always be clear which car is yours, which has the money, and why an earlier run now goes differently.
 - *Does Not Commute* (2015) also layers your earlier drives. There you avoid them; here you work together with them. Keep that difference obvious.
 
-## Look
+## Look (decided)
 
-The sketch borrows 1960s cut-paper film titles. That is a first idea and not a decision. Two styles are taken: Tektonika is a constructivist poster, Wendingen uses woodcut and other print techniques.
+**The plan.** The town is a crook's table: toy cars on a hand-drawn map, among matchboxes, cigarette packs, books and a coffee cup, with a necktie for a river. Every route is a crayon line. The lamp is on while the crew plans and goes out when the clock starts; then headlights, police beacons and burning wrecks light the table.
+
+It explains the trick by itself: a crook goes over the plan again and again, so of course the runs repeat.
 
 ## Steps
 
-1. Art style: four playable styles on one page (`styles/`). The owner wants to go on with **The plan** (toy cars on the crook's table), with real light. Not final until they have played the lit version.
-2. Driving: one car, one street, until sliding around is fun.
+1. Art style: done. The owner chose The plan, with light.
+2. Driving: one car, one street, until sliding around is fun. Ready to try; the owner picks handling and camera.
 3. One complete job at final quality.
 4. The full game, after a plan.
+
+## Learned while making the driving
+
+- In a slide, steering sets how far the tail hangs out, not how fast the car turns. That makes a slide something you hold. Without it, flicking from side to side spun the car.
+- A slide gives back most of the speed it costs. A slide that brakes is never worth doing.
+- With gas by itself, a car that hits a corner must free itself. It turns on the spot to the open side after 0.2 seconds; before that it could stand still for eleven.
+- Loose things on the table make driving without a goal worth it: dominoes, sugar, beans, a ruler to jump.
 
 ## Learned while making the styles
 
@@ -65,4 +74,4 @@ The sketch borrows 1960s cut-paper film titles. That is a first idea and not a d
 
 ## Open
 
-Art style, camera, title, setting and city, the shape of a whole playthrough, music.
+Handling (Loose, Planted or Wild), camera (over the table, leaning along, or behind the car), gas by itself or not, title, setting and city, the shape of a whole playthrough, music.

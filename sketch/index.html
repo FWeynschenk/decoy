@@ -1,7 +1,0 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Decoy: first sketch</title><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&family=Londrina+Solid:wght@400;900&family=Rakkas&display=swap">
-<style>body{margin:0;background:#f2a71b;color:#17130f;font:17px/1.5 Karla,sans-serif;display:grid;place-items:center;min-height:100vh}main{width:min(1280px,96vw)}canvas{width:100%;aspect-ratio:16/9;display:block;touch-action:none}button{font:700 18px Karla,sans-serif;padding:12px 24px;margin:14px 14px 0 0;border:0;background:#17130f;color:#fff;cursor:pointer}</style></head>
-<body><main><canvas id="decoy"></canvas><button id="b">Play</button>A D or arrow keys steer. Space slides.</main>
-<script src="audio.js"></script><script src="decoy.js"></script>
-<script>const b = document.getElementById('b'); let on = false; b.onclick = () => { on = !on; on ? Decoy.play() : Decoy.demo(); b.textContent = on ? 'Show the demo' : 'Play'; b.blur(); };</script></body></html>
