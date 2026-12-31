@@ -15,7 +15,7 @@ export interface Who { i: number; cop: boolean; c: Car; st: St; stT: number; bus
 export interface Snap { x: number; y: number; a: number; z: number; vx: number; vy: number; w: number; roll: number; pitch: number; over: number; wheel: number; sl: number; slip: number; air: number; brake: boolean; gas: number; st: St; bust: number; on: boolean; bag: boolean; auto: boolean; goal: number; /** the trick was done in this step */ trick: boolean; hw: number; lean: number; loud: boolean; spin: boolean; flat: boolean; plow: boolean }
 /** A run as the next car sees it, and where the money was when it ended. */
 export type Tape = Snap[] & { stop?: Pt };
-export interface Bang { x: number; y: number; t: number; /** when it goes off */ at: number; by: number; done: boolean }
+export interface Bang { /** where it left the car, and where it comes to rest */ x0: number; y0: number; x: number; y: number; t: number; /** when it goes off */ at: number; by: number; done: boolean }
 export interface Money { x: number; y: number; /** car that has it, or -1 when it lies in the street */ on: number; /** height, while somebody has thrown it */ z: number }
 export interface Frame { t: number; cars: Snap[]; cops: Snap[]; toys: Float32Array; money: Money; /** the light of the helicopter, and which car it has */ heli: { x: number; y: number; on: number } | null }
 export type EvType = 'crash' | 'caught' | 'pick' | 'away' | 'win' | 'sunk' | 'through' | 'open' | 'trick' | 'lift' | 'spin' | 'flat' | 'lit' | 'plow' | 'bang' | 'throw' | 'drop';
@@ -140,7 +140,7 @@ export class Job {
     const c = w.c, k = DRIVERS[w.drv].trick; w.pour = 0; if (k === 'throw' && !w.bag) return; w.used = w.fired = true; this.ev('trick', c.x, c.y, w.i);
     if (k === 'ramp') { const l = 11, f = HL + l / 2 + .4; this.world.drops.push({ x: c.x - Math.cos(c.a) * f, y: c.y - Math.sin(c.a) * f, len: l, w: 9.5, h: 3.8, rot: c.a, cut: true, t: this.t, by: w.i, gone: 0 } as Drop); }
     if (k === 'coffee') w.pour = .95; if (k === 'thin') w.thin = 2.2;
-    if (k === 'plow') w.plow = 2.8; if (k === 'bang') this.bangs.push({ x: c.x - Math.cos(c.a) * 4.6, y: c.y - Math.sin(c.a) * 4.6, t: this.t, at: this.t + 1.3, by: w.i, done: false });
+    if (k === 'plow') w.plow = 2.8; if (k === 'bang') { const kx = Math.cos(c.a), ky = Math.sin(c.a), x0 = c.x + kx * 3.4, y0 = c.y + ky * 3.4; let l = 0; while (l < 22 && this.world.at(x0 + kx * (l + 1), y0 + ky * (l + 1)) > 1.2 && !this.world.wet(x0 + kx * (l + 1), y0 + ky * (l + 1))) l++; this.bangs.push({ x0, y0, x: x0 + kx * l, y: y0 + ky * l, t: this.t, at: this.t + 1.4, by: w.i, done: false }); }
     if (k === 'throw') { const L = 40, m = this.money, tx = clamp(c.x + Math.cos(c.a) * L, 8, this.town.w - 8), ty = clamp(c.y + Math.sin(c.a) * L, 8, this.town.h - 8), [x1, y1] = this.nav.isRoad(tx, ty) ? [tx, ty] : this.road(tx, ty); w.bag = false; m.on = -1; this.fly = { x0: c.x, y0: c.y, x1, y1, t: this.t, secs: .95 }; this.ev('throw', x1, y1, w.i); }
     if (k === 'siren') { w.loud = 6; w.known = true; for (const p of this.cops) if (!p.st) { p.wait = Math.min(p.wait, this.t); if (p.post && Math.hypot(p.c.x - c.x, p.c.y - c.y) < 46) p.post = 0; } }
   }
@@ -161,7 +161,7 @@ export class Job {
   /** Money in the air. */
   private flight() { const f = this.fly, m = this.money; if (!f) return; const u = clamp((this.t - f.t) / f.secs); m.x = mix(f.x0, f.x1, u); m.y = mix(f.y0, f.y1, u); m.z = 2 + Math.sin(u * Math.PI) * 13 - 2 * u; if (u >= 1) { m.z = 0; this.fly = null; } }
   private boom(b: Bang) {
-    b.done = true; this.ev('bang', b.x, b.y, b.by, -1, 1.4); for (const w of [...this.cops, ...this.cars]) { if (w.st) continue; const dx = w.c.x - b.x, dy = w.c.y - b.y, d = Math.hypot(dx, dy) || 1; if (d > (w.cop ? 14 : 7) || (w.tape && !w.auto)) continue; const side = w.i % 2 ? 1 : -1; this.stop(w, St.wreck); this.smash(w, dx / d, dy / d, 24 - d, side); if (w.cop) this.open(w, dx / d, dy / d, 18, side, b.by); else this.ev('crash', w.c.x, w.c.y, w.i, -1, 1); }
+    b.done = true; this.ev('bang', b.x, b.y, b.by, -1, 1.4); for (const w of [...this.cops, ...this.cars]) { if (w.st) continue; const dx = w.c.x - b.x, dy = w.c.y - b.y, d = Math.hypot(dx, dy) || 1; if (d > (w.cop ? 15 : 7.5) || (w.tape && !w.auto)) continue; const side = w.i % 2 ? 1 : -1; this.stop(w, St.wreck); this.smash(w, dx / d, dy / d, 24 - d, side); if (w.cop) this.open(w, dx / d, dy / d, 18, side, b.by); else this.ev('crash', w.c.x, w.c.y, w.i, -1, 1); }
   }
   /** Whoever runs into the high end of a loose ramp sends it flying. */
   private kick(w: Who) { const c = w.c; if (w.st === St.away || w.st === St.sunk || speed(c) < 4 || c.z > 1.2) return; const s = speed(c), x = c.x + c.vx / s * HL, y = c.y + c.vy / s * HL; for (const r of this.world.drops) if (!r.gone && r.by !== w.i) { const k = Math.cos(r.rot), q = Math.sin(r.rot), dx = x - r.x, dy = y - r.y, u = dx * k + dy * q; if (u > r.len * .02 && u < r.len / 2 + .3 && Math.abs(-dx * q + dy * k) < r.w / 2 + .5 && Math.abs(wrap(Math.atan2(c.vy, c.vx) - r.rot)) > .9) { r.gone = this.t; this.noises.push({ x, y, pw: .5, kind: 'ruler', t: this.t, who: w.cop ? CREW + w.i : w.i }); } } }

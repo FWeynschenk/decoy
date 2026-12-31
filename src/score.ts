@@ -7,7 +7,7 @@ export const BPM = 128, BEATS = 32, SECS = BEATS * 60 / BPM; const TAU = Math.PI
 const RIFF = { m: [0, 0, 3, 0, 5, 0, 6, 7], M: [0, 0, 4, 0, 7, 0, 9, 7], d: [0, 0, 4, 0, 7, 0, 10, 9] };
 /** A song: the root, the kind and the chord of every bar, and the tune as beat, length, note. `up` is how far its key lies above E. */
 export interface Song { root: number[]; mode: (keyof typeof RIFF)[]; chord: number[][]; tune: [number, number, number][]; up: number }
-export const SONGS: Record<Look, Song> = {
+const BASE = {
   // Em  Em  C  B7  Em  G  Am  B7
   map: { up: 0, root: [40, 40, 36, 35, 40, 43, 45, 47], mode: ['m', 'm', 'M', 'd', 'm', 'M', 'm', 'd'], chord: [[64, 67, 71, 74], [64, 67, 71, 73], [64, 67, 72, 74], [63, 66, 69, 71], [64, 67, 71, 74], [62, 67, 71, 74], [64, 69, 72, 76], [63, 69, 71, 75]], tune: [[0, 1.5, 52], [1.5, .5, 54], [2, 1, 55], [3, 1, 54], [4, 1.5, 52], [5.5, .5, 51], [6, 2, 47], [8, 1.5, 55], [9.5, .5, 57], [10, 1, 59], [11, .5, 57], [11.5, .5, 55], [12, 1.5, 54], [13.5, .5, 55], [14, .5, 54], [14.5, 1.5, 51], [16, 1, 52], [17, .5, 55], [17.5, 1, 59], [18.5, 1.5, 64], [20, 1.5, 62], [21.5, .5, 59], [22, 2, 55], [24, 1, 60], [25, .5, 59], [25.5, 1, 57], [26.5, .5, 60], [27, 1, 64], [28, 1, 63], [29, .5, 59], [29.5, .5, 57], [30, .5, 54], [30.5, .5, 51], [31, 1, 47]] },
   // Am  Am  Dm  E7  F  Dm  E7  E7, with a rose between the teeth
@@ -16,7 +16,10 @@ export const SONGS: Record<Look, Song> = {
   // Dm  Dm  Bb  A7  Gm  Dm  E7  A7, with oil on its hands
   bench: { up: -2, root: [38, 38, 34, 33, 43, 38, 40, 33], mode: ['m', 'm', 'M', 'd', 'm', 'm', 'd', 'd'], chord: [[62, 65, 69, 72], [61, 65, 69, 74], [62, 65, 69, 70], [61, 64, 67, 69], [62, 65, 67, 70], [62, 65, 69, 74], [62, 64, 68, 71], [61, 64, 67, 70]],
     tune: [[0, .5, 50], [.5, .5, 53], [1, 1, 57], [2, .5, 56], [2.5, 1.5, 57], [4, .5, 50], [4.5, .5, 53], [5, 1, 57], [6, 2, 61], [8, 1, 62], [9, .5, 58], [9.5, .5, 57], [10, 2, 53], [12, 1, 52], [13, .5, 55], [13.5, .5, 57], [14, 2, 49], [16, .5, 55], [16.5, .5, 58], [17, 1, 62], [18, .5, 60], [18.5, 1.5, 58], [20, 1, 57], [21, 1, 53], [22, 2, 50], [24, 1, 52], [25, .5, 56], [25.5, .5, 59], [26, 1, 62], [27, 1, 59], [28, 1, 61], [29, .5, 58], [29.5, .5, 55], [30, 1, 52], [31, 1, 49]] },
-};
+} satisfies Partial<Record<Look, Song>>;
+/** For now the later tables borrow a song: other bars first, in another key. Bars 4 and 8 have to lead back to the start. */
+const borrow = (s: Song, by: number, bars: number[]): Song => ({ up: s.up + by, root: bars.map(b => s.root[b] + by), mode: bars.map(b => s.mode[b]), chord: bars.map(b => s.chord[b].map(n => n + by)), tune: bars.flatMap((b, i) => s.tune.filter(n => Math.floor(n[0] / 4) === b).map(([at, l, n]): [number, number, number] => [at + (i - b) * 4, l, n + by])) });
+export const SONGS: Record<Look, Song> = { ...BASE, kitchen: borrow(BASE.cafe, 2, [4, 5, 0, 3, 1, 2, 0, 7]), felt: borrow(BASE.map, 3, [4, 5, 6, 3, 0, 2, 6, 7]), piano: borrow(BASE.bench, 2, [4, 5, 0, 3, 2, 4, 1, 7]), desk: borrow(BASE.map, -2, [0, 4, 2, 7, 6, 5, 2, 3]) };
 
 export class Tape {
   d: Float32Array; R: number; loop: boolean; constructor(secs: number, R: number, loop: boolean) { this.d = new Float32Array(Math.round(secs * R)); this.R = R; this.loop = loop; }

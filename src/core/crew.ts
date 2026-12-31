@@ -21,7 +21,7 @@ export const TRICKS: Trick[] = [
   { id: 'coffee', driver: 4, name: 'A full pot of coffee', what: 'The Professor pours it over the road. Police cars spin.', price: 20 },
   { id: 'thin', driver: 3, name: 'Up on two wheels', what: 'Pip slips through gaps, even between the cars of a roadblock.', price: 30 },
   { id: 'siren', driver: 5, name: 'The Sergeant', what: 'A sixth driver. Turn on the siren and the police follow, roadblock and all.', price: 30 },
-  { id: 'bang', driver: 8, name: 'Uncle Boris', what: 'Drops a firecracker. Police cars and roadblocks close by fly up. So do you, if you stay.', price: 40 },
+  { id: 'bang', driver: 8, name: 'Uncle Boris', what: 'Rolls a firecracker ahead. Police cars and roadblocks fly up. So do you, if you follow it.', price: 40 },
   { id: 'throw', driver: 6, name: 'Lola', what: 'Throws the money far ahead, even over the river. Somebody has to catch it.', price: 40 },
   { id: 'plow', driver: 7, name: 'Otto', what: 'For a moment nothing stops his truck. He rams a roadblock and drives on. The money would fall off.', price: 50 },
 ];

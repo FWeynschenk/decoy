@@ -1,22 +1,14 @@
 // What makes one table different from the next: the surface, the river, the sea, and the things that are not boxes.
 import * as THREE from 'three';
-import { TAU, mix, rnd, smooth } from '../core/math.ts';
-import { bank, type Look, type Solid, type Town } from '../core/world.ts';
-import { canvasTex, grain, label, type G2 } from './labels.ts';
+import { TAU, rnd, smooth } from '../core/math.ts';
+import { bank, type Look, type Solid } from '../core/world.ts';
+import { canvasTex, grain, label } from './labels.ts';
+import { LATER, round4 } from './later.ts';
+import { brass, lathe, repeat, strip, wave, type LookOf, type Mat } from './parts.ts';
 import type { Scenery } from './scenery.ts';
 
-type Mat = THREE.MeshPhysicalMaterialParameters;
-export interface LookOf { /** the table under it all */ under: string; edge: string; paper: Mat; tape: boolean; ink: string; red: string; rings: number[][]; ramp: string; rampEdge: string; /** how much of the car lights a pale table can take */ glare?: number; toys: Look; ground?: (g: G2, W: number, H: number, PX: number) => void; river?: (s: Scenery, t: Town) => void; sea: () => Mat; extra?: (s: Scenery, t: Town) => void }
-
-/** A strip of cloth or liquid along the river, from one line to another. `h`: height for how far across (0 to 1) and along. */
-function strip(t: Town, lo: (v: number) => number, hi: (v: number) => number, h: (u: number, v: number) => number, from: number, to: number, scale = 22, nx = 14) {
-  const turn = !!t.river.turn, ny = Math.round((to - from) / 1.6), g = new THREE.PlaneGeometry(1, 1, nx, ny), p = g.attributes.position, uv = g.attributes.uv, ix = g.index!;
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const k = j * (nx + 1) + i, u = i / nx, v = mix(from, to, j / ny), a = mix(lo(v), hi(v), u); if (turn) p.setXYZ(k, v, h(u, v), a); else p.setXYZ(k, a, h(u, v), v); uv.setXY(k, a / scale, v / scale); }
-  if (!turn) for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a); } g.computeVertexNormals(); return g;
-}
-const wave = (v: number, k: number) => Math.sin(v * .31 + k) * .5 + Math.sin(v * .83 + k * 2.1) * .3 + Math.sin(v * 1.9 + k * 3.7) * .14;
 const denim = () => canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#2f4f86'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(${i % 2 ? '190,210,245' : '10,20,50'},${.05 + rnd(i) * .1})`; g.lineWidth = 1.6; g.beginPath(); g.moveTo(i * 4 - 512, 0); g.lineTo(i * 4, 512); g.stroke(); } grain(g, w, h, 5000, .08); });
-const repeat = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+
 
 export const LOOKS: Record<Look, LookOf> = {
   map: { under: '#3a2113', edge: '#cdbd98', paper: { roughness: .92 }, tape: true, ink: '35,48,92', red: '184,32,22', rings: [[112, 100, 8], [23, 20, 7]], ramp: 'ruler', rampEdge: '#b98a45', toys: 'map', sea: () => ({ color: '#174a5c', sheenColor: new THREE.Color('#5fb0c0') }) },
@@ -62,10 +54,11 @@ export const LOOKS: Record<Look, LookOf> = {
     },
     sea: () => ({ map: repeat(denim()), sheenColor: new THREE.Color('#7f9fe0') }),
   },
+  ...LATER,
 };
-const brass = (s: Scenery) => () => s.M({ color: '#d9b250', metalness: .85, roughness: .28 });
 
-const lathe = (q: number[][], n = 48) => new THREE.LatheGeometry(q.map(e => new THREE.Vector2(e[0], e[1])), n);
+
+
 /** Things that are not boxes. Says whether it knew this one. */
 export function round3(S: Scenery, s: Solid, id: number): boolean {
   const M = (o: Mat) => S.M(o), at = (g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], y = 0) => S.add(g, m, s.x, y, s.y, -s.rot), R = s.r;
@@ -86,5 +79,5 @@ export function round3(S: Scenery, s: Solid, id: number): boolean {
     case 'spool': { const w = M({ color: '#c99c5c', roughness: .7 }), h = s.h; for (const y of [.6, h - .6]) at(new THREE.CylinderGeometry(R, R, 1.2, 48), w, y); const c = () => S.M({ color: '#d8783a', metalness: .85, roughness: .25 }); for (let i = 0; i < 9; i++) S.bulk('copper', c, new THREE.TorusGeometry(R * .8, .44, 8, 44).rotateX(Math.PI / 2), s.x, 1.6 + i * (h - 3.2) / 8, s.y); at(new THREE.CylinderGeometry(1.6, 1.6, h + .1, 20), M({ color: '#2a1a0c' }), h / 2); return true; }
   }
   if (s.kind === 'padlock') { const h = new THREE.TorusGeometry(5, 1.1, 14, 30, Math.PI).rotateX(-Math.PI / 2); S.add(h, S.M({ color: '#c9ced1', metalness: .95, roughness: .15 }), s.x, s.h / 2, s.y - s.d / 2 - .4, -s.rot); }
-  return false;
+  return round4(S, s, id);
 }

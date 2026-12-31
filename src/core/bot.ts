@@ -24,7 +24,7 @@ export function play(world: World, nav: Nav, plan: Plan, n = CREW, clumsy = 0, s
 /** What stopped the money last time: when, where and which police car. */
 export interface Why { t: number; x: number; y: number; cop: number; type: string; bag: number }
 export function reason(j: Job): Why | null {
-  let e: Ev | null = null, bag = 0; for (const v of j.evs) { if (v.type === 'pick') bag = v.car; if ((v.type === 'crash' || v.type === 'caught' || v.type === 'sunk') && v.car === bag) e = v; } if (!e) { const f = j.evs.find(v => v.type === 'flat' && v.car === bag); return f ? { t: f.t, x: f.x, y: f.y, cop: -1, type: 'flat', bag } : null; }
+  let e: Ev | null = null, bag = 0; for (const v of j.evs) { if (v.type === 'pick') bag = v.car; if ((v.type === 'crash' || v.type === 'caught' || v.type === 'sunk') && v.car === bag) e = v; } /* flat tyres are why it was too slow, or too slow for a jump */ if (!e || e.type === 'sunk') { const f = j.evs.find(v => v.type === 'flat' && v.car === bag); if (!f && e) return { t: e.t, x: e.x, y: e.y, cop: e.cop, type: e.type as Why['type'], bag }; return f ? { t: f.t, x: f.x, y: f.y, cop: -1, type: 'flat', bag } : null; }
   const f = j.frames[Math.min(j.frames.length - 1, Math.round(e.t / DT))]; let cop = e.cop; if (e.type === 'caught') { let d = 1e9; f.cops.forEach((c, i) => { const k = Math.hypot(c.x - e!.x, c.y - e!.y); if (!c.st && k < d) { d = k; cop = i; } }); } return { t: e.t, x: e.x, y: e.y, cop, type: e.type, bag };
 }
 /** Somebody who reads the notes: car 1 takes the road given, every next car does what the note says and rams what stopped the money. */

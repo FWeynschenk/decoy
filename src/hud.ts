@@ -4,7 +4,7 @@ import { clamp } from './core/math.ts';
 import { DRIVERS, TRICKS, type TrickId } from './core/crew.ts';
 import { JOBS, NIGHTS } from './core/tables.ts';
 import { sketch } from './view/sketch.ts';
-import type { Week } from './week.ts';
+import { HANDFUL, type Week } from './week.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 /** Text with {keys} in it. */
@@ -35,7 +35,7 @@ export class Hud {
   hush() { this.callT = 0; this.e.call.classList.remove('in'); }
   tick(dt: number) { if (this.callT > 0 && (this.callT -= dt) <= 0) this.e.call.classList.remove('in'); }
   /** The box of matches: one stick for every drive that is left. */
-  box(n: number, full: number, endless: boolean) { if (this.put('box', endless ? '<b>&#8734;</b><u></u>' : `<b>${n}</b><u>${Array.from({ length: full }, (_, i) => `<i${i < n ? '' : ' class="off"'}></i>`).join('')}</u>`)) this.e.box.classList.toggle('few', !endless && n <= 4); }
+  box(n: number, full: number, endless: boolean) { if (this.put('box', endless ? '<b>&#8734;</b><u></u>' : `<b>${n}</b><u>${Array.from({ length: Math.max(full, n) }, (_, i) => `<i${i < n ? '' : ' class="off"'}></i>`).join('')}</u>`)) this.e.box.classList.toggle('few', !endless && n <= 4); }
   /** The photo of whoever drives now, with arrows when there is a choice. */
   who(d: number, choice: boolean, tricks: TrickId[], keys: [string, string]) {
     if (d < 0) { this.e.who.className = ''; return; } const p = DRIVERS[d], t = p.trick && tricks.includes(p.trick) ? TRICKS.find(t => t.id === p.trick)! : null;
@@ -50,10 +50,11 @@ export class Hud {
   /** A sheet of paper with a heading, some text and buttons. */
   paper(html: string, buttons: Button[] = [], cls = '') { const p = this.e.paper; if (!html) { p.className = ''; p.inert = true; return; } p.inert = false; p.innerHTML = html; const d = document.createElement('div'); d.className = 'btns'; for (const b of buttons) d.append(this.button(b)); p.append(d); p.className = 'in ' + cls; }
   /** Between two nights: jobs to choose from, and what the money can buy. */
-  night(w: Week, choose: (job: string) => void, buy: (t: TrickId) => void) {
-    const n = this.e.night; n.innerHTML = `<header><h2>Night ${w.night + 1} <small>of ${NIGHTS.length}</small></h2><p class="cash"><b>${euro(w.cash)}</b> in the biscuit tin</p></header><section class="jobs"></section><h3>Teach somebody a trick</h3><section class="wall"></section>`;
-    NIGHTS[w.night].forEach((id, i) => { const t = JOBS[id], b = document.createElement('button'); b.className = 'job'; b.dataset.key = String(i + 1); b.append(sketch(t)); const d = document.createElement('div'); d.innerHTML = `<h4>${esc(t.name)}</h4><p>${esc(t.line)}</p><p class="pay">${euro(t.pay)} in the bag</p><kbd>${i + 1}</kbd>`; b.append(d); b.onclick = () => choose(id); n.querySelector('.jobs')!.append(b); });
+  night(w: Week, choose: (job: string) => void, buy: (t: TrickId | 'matches') => void) {
+    const n = this.e.night; n.innerHTML = `<header><h2>Night ${w.night + 1} <small>of ${NIGHTS.length}</small></h2><p class="cash"><b>${euro(w.cash)}</b> in the biscuit tin</p></header><section class="jobs"></section><h3>Spend some of it?</h3><section class="wall"></section>`;
+    NIGHTS[w.night].forEach((id, i) => { const t = JOBS[id], b = document.createElement('button'); b.className = 'job'; b.dataset.key = String(i + 1); b.append(sketch(t)); if (t.warn) b.classList.add('warned'); const d = document.createElement('div'); d.innerHTML = `<h4>${esc(t.name)}</h4><p>${esc(t.line)}</p>${t.warn ? `<p class="warn">${esc(t.warn)}</p>` : ''}<p class="pay">${euro(t.pay)} in the bag</p><kbd>${i + 1}</kbd>`; b.append(d); b.onclick = () => choose(id); n.querySelector('.jobs')!.append(b); });
     for (const t of TRICKS) { const d = DRIVERS[t.driver], has = w.tricks.includes(t.id), poor = !has && w.cash < t.price, b = document.createElement('button'); b.className = `trick${has ? ' has' : poor ? ' poor' : ''}`; b.setAttribute('aria-disabled', String(has || poor)); b.style.setProperty('--c', d.wax); b.innerHTML = `<img alt="" src="${this.photos[t.driver] ?? ''}"><h4>${esc(t.name)}</h4><p>${esc(t.what)}</p><span>${has ? 'Learned' : euro(t.price)}</span>`; b.onclick = () => buy(t.id); n.querySelector('.wall')!.append(b); }
+    { const poor = w.cash < HANDFUL.price, b = document.createElement('button'); b.className = `trick more${poor ? ' poor' : ''}`; b.setAttribute('aria-disabled', String(poor)); b.innerHTML = `<div class="sticks">${'<i></i>'.repeat(HANDFUL.n)}</div><h4>A handful of matches</h4><p>Eight more tries. You have ${w.matches}.</p><span>${euro(HANDFUL.price)}</span>`; b.onclick = () => buy('matches'); n.querySelector('.wall')!.append(b); }
   }
   /** Moves the choice with arrow keys or the stick: to the nearest button on that side. */
   move(dx: number, dy: number) {
@@ -67,7 +68,7 @@ export class Hud {
   tag(list: Tag[]) {
     const W = innerWidth, H = innerHeight, seen = new Set<string>(); for (const t of list) {
       seen.add(t.id); let e = this.tags.get(t.id); if (!e) { e = document.createElement('div'); this.e.tags.append(e); this.tags.set(t.id, e); } const cls = `tag ${t.kind}`, h = `<b>${esc(t.text)}</b><i></i>`; if (e.dataset.h !== h + (t.color ?? '')) { e.dataset.h = h + (t.color ?? ''); e.innerHTML = h; if (t.color) e.style.setProperty('--c', t.color); }
-      let [x, y] = t.at; if (!t.at[2]) { x = 1 - x; y = 1.5; } const mx = 90 / W, off = x < mx || x > 1 - mx || y < .2 || y > .9; if (off && t.kind === 'who') { e.style.display = 'none'; continue; } const cx = clamp(x, mx, 1 - mx), cy = clamp(y, .2, .9); e.style.display = ''; const c = cls + (off ? ' off' : ''); if (e.className !== c) e.className = c; if (off) e.style.setProperty('--r', `${Math.atan2((y - cy) * H, (x - cx) * W)}rad`); e.style.transform = `translate(${(cx * W).toFixed(1)}px, ${(cy * H).toFixed(1)}px)`;
+      let [x, y] = t.at; if (!t.at[2]) { x = 1 - x; y = 1.5; } const mx = 118 / W, off = x < mx || x > 1 - mx || y < .2 || y > .9; if (off && t.kind === 'who') { e.style.display = 'none'; continue; } const cx = clamp(x, mx, 1 - mx), cy = clamp(y, .2, this.root.dataset.mode === 'brief' ? cx < .36 ? .62 : .7 : .9); e.style.display = ''; const c = cls + (off ? ' off' : ''); if (e.className !== c) e.className = c; if (off) e.style.setProperty('--r', `${Math.atan2((y - cy) * H, (x - cx) * W)}rad`); e.style.transform = `translate(${(cx * W).toFixed(1)}px, ${(cy * H).toFixed(1)}px)`;
     } for (const [k, e] of this.tags) if (!seen.has(k)) { e.remove(); this.tags.delete(k); }
   }
 }

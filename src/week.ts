@@ -6,7 +6,7 @@ import type { Input } from './core/car.ts';
 import type { World } from './core/world.ts';
 import type { Nav } from './core/nav.ts';
 
-export const BOX = 40, CAR = 10, /** what a handful of matches costs, and how many are in it */ HANDFUL = { price: 20, n: 6 };
+export const BOX = 40, CAR = 10, /** what a handful of matches costs, and how many are in it */ HANDFUL = { price: 20, n: 8 };
 export interface Won { job: string; cars: number; t: number; kept: number; drives: number }
 export interface Week { v: 2; night: number; matches: number; cash: number; tricks: TrickId[]; /** the job on the table, if one is chosen */ job: string | null; /** who sat in which car, also for cars that still have to drive */ crew: number[]; /** what the player did in each car that has driven */ tapes: string[]; drives: number; won: Won[]; over: '' | 'done' | 'empty' }
 export const newWeek = (): Week => ({ v: 2, night: 0, matches: BOX, cash: 0, tricks: [], job: null, crew: [], tapes: [], drives: 0, won: [], over: '' });

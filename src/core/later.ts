@@ -16,7 +16,7 @@ const KITCHEN = {
   look: 'kitchen' as const, river: pasta, ramps: [k1, k2, k3], things: LK.things,
   solids: [
     box('apron', 52, -4.5, 96, 17, 3, .003), box('news', 176, -5, 84, 17, 4, -.004), box('peel', 70, 136.6, 128, 17, 4, -.003), box('menu2', 186, 136.6, 58, 17, 3, .006),
-    disc('pot', 33, 37, 14, 14), box('flour', 66, 36, 24, 28, 12, .03), disc('tomato', 94, 27, 5, 7), box('grater', 27, 92, 16, 28, 13, -.03), disc('plate', 60, 92, 15, 6),
+    disc('pot', 33, 37, 14, 14), box('flour', 66, 36, 24, 28, 12, .03), disc('tomato', 94, 27, 5, 7), box('grater', 27, 92, 16, 28, 13, -.03), disc('dish', 60, 92, 15, 6),
     box('cookbook', 158, 36, 32, 27, 5, -.04), disc('jar', 193, 36, 11, 13), box('bread', 152, 92, 40, 22, 6, .02), disc('lemon', 188, 92, 7, 8), disc('onion', 208, 80, 5, 7),
     ...rails(k1), ...rails(k2), ...quay('grissini', pasta, [[21.4, 57.6], [74.4, 108.6]]),
   ],
@@ -95,8 +95,8 @@ export const PIANO2 = job(PIANO, {
 });
 
 // ---------- the police chief's own desk, and his telephone ----------
-const cord: River = { turn: true, left: [[58, -40], [58, 20], [63, 70], [69, 120], [62, 170], [57, 220], [57, 270]], right: [[74, -40], [74, 20], [79, 70], [85, 120], [78, 170], [73, 220], [73, 270]] };
-const d1 = flat(44, 68.4, PI / 2), d2 = flat(142, 74, PI / 2), d3 = up(202, 82.6, -PI / 2), LD = litter();
+const cord: River = { turn: true, left: [[58, -40], [58, 20], [63, 70], [69, 120], [62, 170], [59, 200], [58, 270]], right: [[74, -40], [74, 20], [79, 70], [85, 120], [77, 170], [71.5, 200], [71, 270]] };
+const d1 = flat(44, 68.4, PI / 2), d2 = flat(142, 74, PI / 2), d3 = { ...up(202, 80.4, -PI / 2), h: 4.6 }, LD = litter();
 LD.dominoes([[62, 50.5], [100, 53.5]]); LD.dominoes([[160, 88], [186, 88]]); LD.dominoes(arc(180, 30, 17, .6, 2.2, 10)); LD.heap('bean', 118, 96, 3.6, 34, 21); LD.heap('bean', 126, 13, 3, 26, 64); LD.heap('sugar', 164, 52, 3, 6, 31); LD.heap('sugar', 24, 48, 3, 5, 80); LD.wall(60, 120, 5, 4);
 LD.put('cork', [[72, 88], [128, 50], [210, 56], [106, 121], [176, 118], [14, 14]]); LD.put('cap', [[30, 50], [98, 90], [152, 14], [210, 104], [84, 14]]); LD.put('match', [[56, 84, .4], [186, 52, 1.8], [140, 118, .2]]);
 export const DESK = job({
@@ -104,7 +104,7 @@ export const DESK = job({
   solids: [
     box('files', 60, -5, 126, 17, 7, .003), box('paper', 178, -4.6, 90, 17, 4, -.004), box('blotter', 62, 136.6, 130, 17, 3, -.002), box('files', 184, 136.6, 74, 17, 7, .005),
     disc('cup', 26, 30, 13, 12), box('mugs', 66, 31, 36, 25, 2.8, .04), box('phone', 107, 32, 24, 28, 11, -.03), box('badge', 146, 30, 26, 22, 4, .03), disc('stamp', 180, 30, 10, 14),
-    box('typewriter', 78, 105, 46, 21, 13, -.02), disc('inkwell', 122, 107, 8, 9), box('handcuffs', 156, 106, 30, 17, 4, .03), disc('ashtray', 188, 108, 9, 5),
+    box('typewriter', 78, 105, 46, 21, 10, -.02), disc('inkwell', 122, 107, 8, 9), box('handcuffs', 156, 106, 30, 17, 4, .03), disc('ashtray', 188, 108, 9, 5),
     ...rails(d1), ...rails(d2), ...quay('pencil', cord, [[0, 35.6], [52.4, 133.6], [150.4, 193], [211, 220]]),
   ],
   lanes: [[8, 13, 214, 13], [8, 49, 34, 49], [54, 50, 132, 55], [152, 54, 212, 49], [10, 86, 34, 86], [54, 88, 196, 92], [10, 121, 214, 121], [44, 16, 44, 48], [90, 16, 90, 48], [126, 16, 126, 52], [165, 16, 165, 50], [207, 16, 207, 50], [44, 88, 44, 118], [108, 92, 108, 118], [134, 92, 134, 118], [176, 92, 174, 118]] as Lanes,
@@ -112,6 +112,6 @@ export const DESK = job({
 }, {
   id: 'desk', name: 'The chief\'s own desk', line: 'All seven nights are in one drawer. Get it.', pay: 200, sea: 1, bank: box('evidence', 0, 104, 15, 34, 9), boat: [212, 14, 8.5], warn: 'The inspector follows no decoy. He waits where the money was stopped last time.',
   starts: [[16, 104, -PI / 2], [165, 18, PI / 2], [108, 112, -PI / 2], [207, 40, PI / 2], [20, 13, 0]],
-  cops: [...block(44, 68.4, PI / 2, 1), ...block(142, 74, PI / 2, 2), { x: 203, y: 97, a: 0, post: 3 }, { x: 90, y: 24, a: PI / 2, wait: 6.2 }, { x: 165, y: 50, a: 0, wait: 6.6 }, { x: 134, y: 112, a: -PI / 2, wait: 6 }, { x: 104, y: 52, a: PI, chief: true }],
+  cops: [...block(44, 68.4, PI / 2, 1), ...block(142, 74, PI / 2, 2), { x: 203, y: 95, a: 0, post: 3 }, { x: 90, y: 24, a: PI / 2, wait: 6.2 }, { x: 165, y: 50, a: 0, wait: 6.6 }, { x: 104, y: 52, a: PI, chief: true }],
   pins: [{ x: 74, y: 89, a: 0 }, { x: 186, y: 51, a: 0 }], heli: [210, 124], notes: [['evidence', 30, 119, 80, -.08, true], ['boat!', 193, 7, 78, -.03, true], ['fly?', 184, 82, 76, -.08, true], ['pins!', 66, 93, 66, .05, true], ['him', 112, 60, 84, -.06, true]],
 });

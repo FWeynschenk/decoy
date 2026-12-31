@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "check": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings test/job.test.ts && node --experimental-strip-types --no-warnings test/week.test.ts"
+    "test": "node test/all.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"
