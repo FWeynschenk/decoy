@@ -142,6 +142,7 @@ function tick(dt: number) {
 /** The run of the car before car `k`, driven again from what was saved: it says what stopped the money then. */
 function before(k: number) { return week.again(world, nav, tapes.slice(0, k - 1), W1, k - 1); }
 /** What the camera sees now. */
+/** Where the music is, in beats, for everything that keeps time. */ let song = 0;
 function look(dt: number): Show {
   const me = phase === 'brief' || phase === 'run' ? job.me : phase === 'win' ? job.me : -1; let eyes: Eye[], lamp = 0, drop = 1, ahead = 0, whole = false, sail = 0;
   if (phase === 'film' || phase === 'title') eyes = stage.shot(job, film[shotI], beat);
@@ -150,7 +151,8 @@ function look(dt: number): Show {
   else if (phase === 'still') { lamp = 1; whole = true; sail = Math.max(0, pT - .8); eyes = [stage.whole(dt, pT < .1 ? 60 : 1.6, 1, .72)]; }
   else if (phase === 'lost') { lamp = 1; whole = true; eyes = [stage.whole(dt, 2, .5, .72)]; } else if (phase === 'night' || phase === 'end') { lamp = 1; whole = true; eyes = [stage.whole(dt, 2, .5)]; }
   else { ahead = 2.4; const m = at(job.frames, T).B.money, i = phase === 'watch' ? (m.on >= 0 ? m.on : job.me) : phase === 'win' ? Math.max(0, job.cars.findIndex(c => c.bag)) : job.me; eyes = [stage.over(snapAt(i), dt, phase === 'watch' ? 4 : 5, spoke && phase === 'run' ? .75 : phase === 'win' ? .8 : 0)]; }
-  return { job, t: T, rate: phase === 'brief' ? 1 : rate, me, lamp, eyes, drop, ahead, whole, sail };
+  song = phase === 'film' || phase === 'title' ? film.slice(0, shotI).reduce((a, q) => a + q.beats, 0) + beat : phase === 'run' || phase === 'rewind' ? T / BEAT : phase === 'brief' || phase === 'night' ? pT / BEAT : phase === 'still' ? song : song + dt / BEAT;
+  return { job, t: T, rate: phase === 'brief' ? 1 : rate, me, lamp, eyes, drop, ahead, whole, sail, beat: song };
 }
 function words() {
   hud.clock(T); hud.crew(job.me, ends, hue()); hud.box(W1.matches, week.BOX, !!keep.endless); hud.keys(phase === 'brief' || (phase === 'run' && hintKeys < 3 && pT < 5 && !spoke) ? drive() : phase === 'watch' ? '{Space} go on' : ''); hud.corner(phase === 'brief' && job.me > 0 ? `{R} drive car ${job.me} again` : phase === 'run' || phase === 'watch' ? '{R} once more' : ''); hud.panes(phase === 'film' && film[shotI]?.kind === 'split' ? job.crew.slice(0, job.cars.length).map(d => DRIVERS[d].color) : []);

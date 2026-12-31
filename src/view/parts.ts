@@ -6,7 +6,7 @@ import type { G2 } from './labels.ts';
 import type { Scenery } from './scenery.ts';
 
 export type Mat = THREE.MeshPhysicalMaterialParameters;
-export interface LookOf { /** the table under it all */ under: string; edge: string; paper: Mat; tape: boolean; ink: string; red: string; rings: number[][]; ramp: string; rampEdge: string; /** how much of the car lights a pale table can take */ glare?: number; toys: Look; ground?: (g: G2, W: number, H: number, PX: number) => void; river?: (s: Scenery, t: Town) => void; sea: () => Mat; extra?: (s: Scenery, t: Town) => void }
+export interface LookOf { /** the table under it all */ under: string; edge: string; paper: Mat; tape: boolean; ink: string; red: string; rings: number[][]; ramp: string; rampEdge: string; /** how much of the car lights a pale table can take */ glare?: number; /** cloth colour under the handwriting, where the pattern would hide it */ halo?: string; toys: Look; ground?: (g: G2, W: number, H: number, PX: number) => void; river?: (s: Scenery, t: Town) => void; sea: () => Mat; extra?: (s: Scenery, t: Town) => void }
 
 /** A strip of cloth or liquid along the river, from one line to another. `h`: height for how far across (0 to 1) and along. */
 export function strip(t: Town, lo: (v: number) => number, hi: (v: number) => number, h: (u: number, v: number) => number, from: number, to: number, scale = 22, nx = 14) {

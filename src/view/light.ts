@@ -25,7 +25,7 @@ export class LightMap {
       vertexShader: `${AREA} in vec4 iA, iB; in vec3 iC; out vec2 vP; flat out vec4 vA, vB; flat out vec3 vC;
         void main(){ vA = iA; vB = iB; vC = iC; vec2 f = iA.zw, s = vec2(-f.y, f.x); float R = iB.x; vec2 q = iB.y < .5 ? vec2(position.x * (R + 4.) - 4., position.y * R * .66) : vec2(position.x * 2. - 1., position.y) * R;
         vP = iA.xy + f * q.x + s * q.y; gl_Position = vec4((vP - A0) / AS * 2. - 1., 0., 1.); }`,
-      // iB: reach, kind (0 headlights, 1 beacon, 2 round, 3 from straight above), own car, angle
+      // iB: reach, kind (0 headlights, 1 beacon, 2 round, 3 from straight above, 4 round but high up, so nothing throws a shadow), own car, angle
       fragmentShader: `${AREA} precision highp float; in vec2 vP; flat in vec4 vA, vB; flat in vec3 vC; layout(location = 0) out vec4 oC; layout(location = 1) out vec4 oD; uniform sampler2D sdf; uniform vec4 car[${MAXC}]; uniform vec2 size[${MAXC}]; uniform int nCar;
         float sd(vec2 p){ return texture(sdf, (p - A0) / AS).r; }
         float shade(vec2 p, vec2 l, int own){ vec2 d = l - p; float D = length(d); if (D < 1.) return 1.; d /= D; float r = 1.;
@@ -35,14 +35,14 @@ export class LightMap {
           if (vB.y < .5) { float I = 0.; vec2 s = vec2(-f.y, f.x); for (float k = -1.; k < 2.; k += 2.) { vec2 q = d - s * k * 1.05; float u = dot(q, f), v = dot(q, s) - k * u * .035; if (u < 0.) continue; float g = v / (u + .8); I += exp(-g * g * 34.) + .3 * exp(-g * g * 7.) ; } a *= I * smoothstep(0., 4., D) / (1. + D * .03); }
           else if (vB.y < 1.5) { float g = dot(n, vec2(cos(vB.w), sin(vB.w))); a *= 1.6 / (1. + D * .06); c = vec3(1., .05, .02) * (pow(max(0., g), 7.) * 1.7 + .05) + vec3(.05, .2, 1.) * (pow(max(0., -g), 7.) * 2.2 + .06); c *= vC; }
           else if (vB.y < 2.5) a *= 1. / (1. + D * .05);
-          else a = smoothstep(R, R * .8, D) * (.62 + .38 * smoothstep(R * .5, R * .9, D));
+          else if (vB.y > 3.5) a *= 1. / (1. + D * .04); else a = smoothstep(R, R * .8, D) * (.62 + .38 * smoothstep(R * .5, R * .9, D));
           if (a < .002) discard; if (vB.y < 2.5) a *= shade(vP, vA.xy + f * (vB.y < .5 ? .2 : 0.), int(vB.z)); c *= a; oC = vec4(c, 1.); oD = vec4(n * dot(c, vec3(.4, .4, .2)), 0., 1.); }` });
     const m = new THREE.Mesh(this.geo, this.mat); m.frustumCulled = false; this.scene.add(m);
   }
   dispose() { this.rt.dispose(); this.mat.uniforms.sdf.value.dispose(); this.mat.dispose(); this.geo.dispose(); }
   begin() { this.n = this.nc.value = 0; }
   block(x: number, y: number, a: number, hl: number, hw: number) { const i = this.nc.value; if (i >= MAXC) return; this.nc.value++; this.cars[i].set(x, y, Math.cos(a), Math.sin(a)); this.sizes[i].set(hl, hw); }
-  add(kind: 0 | 1 | 2 | 3, x: number, y: number, ang: number, reach: number, r: number, g: number, b: number, own = -1, spin = 0) { if (this.n >= MAXL) return; const i = this.n++; this.a.set([x, y, Math.cos(ang), Math.sin(ang)], i * 4); this.b.set([reach, kind, own, spin], i * 4); this.c.set([r, g, b], i * 3); }
+  add(kind: 0 | 1 | 2 | 3 | 4, x: number, y: number, ang: number, reach: number, r: number, g: number, b: number, own = -1, spin = 0) { if (this.n >= MAXL) return; const i = this.n++; this.a.set([x, y, Math.cos(ang), Math.sin(ang)], i * 4); this.b.set([reach, kind, own, spin], i * 4); this.c.set([r, g, b], i * 3); }
   render(r: THREE.WebGLRenderer) { this.geo.instanceCount = this.n; for (const k of ['iA', 'iB', 'iC']) this.geo.attributes[k].needsUpdate = true; r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(true, false, false); if (this.n) r.render(this.scene, this.cam); r.setRenderTarget(null); }
 }
 

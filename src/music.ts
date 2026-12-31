@@ -1,6 +1,6 @@
 // Plays the score. A car that is stopped takes its instrument with it; slow motion slows the band down; a rewind plays it backwards.
 import { clamp } from './core/math.ts';
-import { FINAL, PARTS, SECS, SONGS } from './score.ts';
+import { BANDS, SECS, SONGS } from './score.ts';
 import type { Look } from './core/world.ts';
 import type { Sound } from './audio.ts';
 
@@ -11,10 +11,10 @@ export class Music {
   /** Every table has its own song. Until it is written, the old one plays on. */
   async song(look: Look) { if (look === this.look) return; this.look = look; const d = await this.make(look); if (this.look !== look) return; this.raw = d; if (!this.bus) return this.wake(); this.press(); if (this.want) this.begin(this.want.at, this.want.levels, this.want.cut, this.want.gain); }
   /** One instrument at a time, so the page stays smooth. */
-  private make(look: Look) { let m = this.made.get(look); if (!m) this.made.set(look, m = (async () => { const o: Float32Array[] = []; for (const p of [...PARTS, FINAL]) { await wait(); o.push(p(this.R, SONGS[look]).d); } return o; })()); return m; }
+  private make(look: Look) { let m = this.made.get(look); if (!m) this.made.set(look, m = (async () => { const o: Float32Array[] = []; const { parts, final } = BANDS[look]; for (const p of [...parts, final]) { await wait(); o.push(p(this.R, SONGS[look]).d); } return o; })()); return m; }
   wake() {
     const c = this.s.ctx; if (!c || this.bus || this.raw.length < 6) return; this.press();
-    this.bus = c.createGain(); this.low = c.createBiquadFilter(); this.low.type = 'lowpass'; this.low.frequency.value = 18000; this.bus.gain.value = 0; this.bus.connect(this.low); this.low.connect(this.s.main); const w = c.createGain(); w.gain.value = .5; this.low.connect(w).connect(this.s.hall); PARTS.forEach((_, i) => { const g = c.createGain(), p = c.createStereoPanner(); p.pan.value = [0, .08, -.32, .3, -.12][i]; g.gain.value = 0; g.connect(p).connect(this.bus!); this.vol.push(g); }); if (this.want) this.begin(this.want.at, this.want.levels, this.want.cut, this.want.gain);
+    this.bus = c.createGain(); this.low = c.createBiquadFilter(); this.low.type = 'lowpass'; this.low.frequency.value = 18000; this.bus.gain.value = 0; this.bus.connect(this.low); this.low.connect(this.s.main); const w = c.createGain(); w.gain.value = .5; this.low.connect(w).connect(this.s.hall); LEVEL.forEach((_, i) => { const g = c.createGain(), p = c.createStereoPanner(); p.pan.value = [0, .08, -.32, .3, -.12][i]; g.gain.value = 0; g.connect(p).connect(this.bus!); this.vol.push(g); }); if (this.want) this.begin(this.want.at, this.want.levels, this.want.cut, this.want.gain);
   }
   /** From samples to something that can be played. */
   private press() { const c = this.s.ctx!; const mk = (d: Float32Array) => { const b = c.createBuffer(1, d.length, this.R); b.getChannelData(0).set(d); return b; }; this.buf = this.raw.slice(0, 5).map(mk); this.end = mk(this.raw[5]); const mixd = new Float32Array(this.raw[0].length); for (let i = 0; i < mixd.length; i++) { const k = mixd.length - 1 - i; mixd[i] = (this.raw[0][k] + this.raw[1][k] + this.raw[2][k]) * .5; } this.back = mk(mixd); }

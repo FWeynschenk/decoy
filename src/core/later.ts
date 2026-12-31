@@ -45,21 +45,21 @@ const FELT = {
   look: 'felt' as const, river: boa, ramps: [f1, f2, f3], things: LF.things,
   solids: [
     box('rim', 60, -5, 130, 17, 6, 0), box('rim', 184, -5, 116, 17, 6, 0), box('rim', 62, 136.8, 130, 17, 6, 0), box('rim', 186, 136.8, 116, 17, 6, 0),
-    disc('chips', 27, 32, 11, 9), box('cards', 62, 33, 22, 27, 3, .05), box('cards2', 100, 32, 26, 17, 5, -.04), disc('roulette', 146, 31, 15, 8), box('cigs', 190, 32, 19, 27, 7, .03),
-    disc('ashtray', 34, 104, 12, 5), box('matchbox3', 74, 103, 30, 19, 6, -.03), disc('whisky', 112, 102, 10, 13), box('cards', 145, 103, 20, 25, 3, -.06), disc('chips', 172, 103, 8, 11), box('cigs3', 200, 104, 21, 17, 6, .04),
+    disc('chips', 27, 32, 11, 9), box('hand', 62, 33, 22, 27, 3, .05), box('cards2', 100, 32, 26, 17, 5, -.04), disc('roulette', 146, 31, 15, 8), box('shoe', 190, 32, 19, 27, 7, .03),
+    disc('crystal', 34, 104, 12, 5), box('cash', 74, 103, 30, 19, 6, -.03), disc('whisky', 112, 102, 10, 13), box('hand', 145, 103, 22, 25, 3, -.06), disc('chips', 172, 103, 8, 11), box('tray', 200, 104, 21, 17, 6, .04),
     ...rails(f1), ...rails(f2), ...rails(f3), ...quay('ciggie', boa, [[0, 37.6], [54.4, 109.6], [126.4, 179.6], [196.4, 220]]),
   ],
   lanes: [[8, 13, 214, 13], [8, 52, 36, 52], [56, 53, 108, 48], [128, 48, 212, 54], [10, 86, 214, 86], [10, 121, 214, 121], [45, 16, 45, 48], [81, 16, 81, 48], [122, 16, 122, 48], [170, 16, 172, 48], [210, 16, 210, 50], [52, 90, 52, 118], [96, 88, 96, 118], [128, 88, 128, 118], [159, 88, 159, 118], [184, 88, 184, 118], [12, 88, 12, 118]] as Lanes,
   notes: [['Rue de la Chance', 84, 55, 58, -.05, false], ['Faites vos jeux', 124, 124.5, 58, 0, false], ['Rien ne va plus', 142, 88, 54, 0, false]] as Notes,
 };
 export const FELT1 = job(FELT, {
-  id: 'felt1', name: 'The house always wins', line: 'Three bridges. The house has read about you.', pay: 90, sea: -1, bank: box('bank', 221, 32, 15, 32, 7), boat: [8, 116, 8.5], warn: PINS,
+  id: 'felt1', name: 'The house always wins', line: 'Three bridges. The house has read about you.', pay: 90, sea: -1, bank: box('house', 221, 32, 15, 32, 7), boat: [8, 116, 8.5], warn: PINS,
   starts: [[204, 14, PI], [96, 112, -PI / 2], [14, 86, 0], [122, 18, PI / 2], [184, 118, PI]],
   cops: [...block(46, 70.6, PI / 2, 1), ...block(118, 64.3, PI / 2, 2), ...block(188, 69.8, PI / 2, 3), { x: 54, y: 104, a: PI / 2, wait: 5.6 }, { x: 128, y: 112, a: -PI / 2, wait: 5.8 }, { x: 20, y: 121, a: 0, wait: 6.6 }],
   pins: [{ x: 118, y: 46, a: PI / 2 }], notes: [['bank', 202, 48, 84, .08, true], ['boat!', 22, 107, 78, -.03, true], ['pins!', 134, 47, 66, .05, true], ['police?', 62, 91, 56, .06, true]],
 });
 export const FELT2 = job(FELT, {
-  id: 'felt2', name: 'All in', line: 'Everything on red. Red is car 1.', pay: 130, sea: 1, bank: box('bank', 0, 104, 15, 34, 7), boat: [212, 14, 8.5], warn: 'A helicopter and drawing pins. They take you seriously now.',
+  id: 'felt2', name: 'All in', line: 'Everything on red. Red is car 1.', pay: 130, sea: 1, bank: box('house', 0, 104, 15, 34, 7), boat: [212, 14, 8.5], warn: 'A helicopter and drawing pins. They take you seriously now.',
   starts: [[16, 104, -PI / 2], [122, 20, PI / 2], [210, 48, -PI / 2], [96, 112, -PI / 2], [60, 13, 0]],
   cops: [...block(46, 70.6, PI / 2, 1), ...block(118, 64.3, PI / 2, 2), ...block(188, 69.8, PI / 2, 3), { x: 81, y: 30, a: PI / 2, wait: 4.8 }, { x: 170, y: 26, a: PI / 2, wait: 4.6 }, { x: 196, y: 13, a: PI, wait: 5.2 }],
   pins: [{ x: 78, y: 86, a: 0 }, { x: 172, y: 53, a: 0 }], heli: [110, 124], notes: [['bank', 26, 119, 84, -.1, true], ['boat!', 193, 7, 78, -.03, true], ['pins!', 72, 94, 66, .05, true], ['pins!', 166, 45, 66, -.05, true]],
@@ -74,7 +74,7 @@ const PIANO = {
   look: 'piano' as const, river: wires, ramps: [p1, p2], things: LP.things,
   solids: [
     box('keys', 110, -5, 236, 17, 5, 0), box('score', 62, 136.6, 100, 17, 3, .003), box('program', 178, 136.6, 82, 17, 3, -.004),
-    box('metronome', 31, 30, 24, 23, 16, .04), disc('vase', 33, 84, 13, 14), box('gloves', 62, 80, 13, 22, 3, -.05),
+    box('metronome', 31, 30, 24, 23, 16, .04), disc('vase', 33, 84, 13, 14), box('glasses', 62, 80, 13, 20, 6, -.05),
     box('sheet', 128, 33, 42, 28, 2.6, -.03), disc('candle', 172, 33, 11, 15), box('perfume', 201, 34, 15, 22, 12, .04), box('violin', 144, 85, 56, 21, 8, .03), disc('candle', 196, 84, 9, 12),
     ...rails(p1), ...rails(p2), ...quay('baton', wires, [[20.4, 43.6], [60.4, 97.6], [114.4, 130]]),
   ],
@@ -103,8 +103,8 @@ export const DESK = job({
   look: 'desk', river: cord, ramps: [d1, d2, d3], things: LD.things,
   solids: [
     box('files', 60, -5, 126, 17, 7, .003), box('paper', 178, -4.6, 90, 17, 4, -.004), box('blotter', 62, 136.6, 130, 17, 3, -.002), box('files', 184, 136.6, 74, 17, 7, .005),
-    disc('cup', 26, 30, 13, 12), box('mugs', 66, 31, 36, 25, 2.8, .04), box('phone', 107, 32, 24, 28, 11, -.03), box('badge', 146, 30, 26, 22, 4, .03), disc('stamp', 180, 30, 10, 14),
-    box('typewriter', 78, 105, 46, 21, 10, -.02), disc('inkwell', 122, 107, 8, 9), box('handcuffs', 156, 106, 30, 17, 4, .03), disc('ashtray', 188, 108, 9, 5),
+    disc('donut', 26, 30, 13, 9), box('mugs', 66, 31, 36, 25, 2.8, .04), box('phone', 107, 32, 24, 28, 11, -.03), box('badge', 146, 30, 26, 22, 4, .03), disc('stamp', 180, 30, 10, 14),
+    box('typewriter', 78, 105, 46, 21, 10, -.02), disc('inkwell', 122, 107, 8, 9), box('handcuffs', 156, 106, 30, 17, 4, .03), disc('mug', 188, 108, 9, 12),
     ...rails(d1), ...rails(d2), ...quay('pencil', cord, [[0, 35.6], [52.4, 133.6], [150.4, 193], [211, 220]]),
   ],
   lanes: [[8, 13, 214, 13], [8, 49, 34, 49], [54, 50, 132, 55], [152, 54, 212, 49], [10, 86, 34, 86], [54, 88, 196, 92], [10, 121, 214, 121], [44, 16, 44, 48], [90, 16, 90, 48], [126, 16, 126, 52], [165, 16, 165, 50], [207, 16, 207, 50], [44, 88, 44, 118], [108, 92, 108, 118], [134, 92, 134, 118], [176, 92, 174, 118]] as Lanes,

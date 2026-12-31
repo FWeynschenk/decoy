@@ -1,13 +1,17 @@
 // The music, note by note and instrument by instrument: eight bars at 128 beats a minute, which is exactly the fifteen seconds of a job.
 // Every car of the crew brings one instrument. Pure numbers in, sound samples out, so it can be checked without speakers.
-import { clamp, rnd } from './core/math.ts';
 import type { Look } from './core/world.ts';
+import { BEATS, BPM, SECS, TAU, Tape, bass, bell, drum, grand, hiss, horns, hz, jingle, kettle, mandolin, muted, organ, pluck, reeds, ring, strings, sweep, typed, wood } from './instruments.ts';
+export { BEATS, BPM, SECS, Tape };
 
-export const BPM = 128, BEATS = 32, SECS = BEATS * 60 / BPM; const TAU = Math.PI * 2, hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+const S = 60 / BPM;
 const RIFF = { m: [0, 0, 3, 0, 5, 0, 6, 7], M: [0, 0, 4, 0, 7, 0, 9, 7], d: [0, 0, 4, 0, 7, 0, 10, 9] };
 /** A song: the root, the kind and the chord of every bar, and the tune as beat, length, note. `up` is how far its key lies above E. */
 export interface Song { root: number[]; mode: (keyof typeof RIFF)[]; chord: number[][]; tune: [number, number, number][]; up: number }
-const BASE = {
+/** A tune written bar by bar as note, length, note, length; three or four steps to a beat. */
+const steps = (per: number) => (bars: number[][]): [number, number, number][] => bars.flatMap((b, i) => { let at = i * 4; const o: [number, number, number][] = []; for (let k = 0; k < b.length; k += 2) { const l = b[k + 1] / per; o.push([at, l, b[k]]); at += l; } return o; });
+const threes = steps(3), fours = steps(4);
+export const SONGS: Record<Look, Song> = {
   // Em  Em  C  B7  Em  G  Am  B7
   map: { up: 0, root: [40, 40, 36, 35, 40, 43, 45, 47], mode: ['m', 'm', 'M', 'd', 'm', 'M', 'm', 'd'], chord: [[64, 67, 71, 74], [64, 67, 71, 73], [64, 67, 72, 74], [63, 66, 69, 71], [64, 67, 71, 74], [62, 67, 71, 74], [64, 69, 72, 76], [63, 69, 71, 75]], tune: [[0, 1.5, 52], [1.5, .5, 54], [2, 1, 55], [3, 1, 54], [4, 1.5, 52], [5.5, .5, 51], [6, 2, 47], [8, 1.5, 55], [9.5, .5, 57], [10, 1, 59], [11, .5, 57], [11.5, .5, 55], [12, 1.5, 54], [13.5, .5, 55], [14, .5, 54], [14.5, 1.5, 51], [16, 1, 52], [17, .5, 55], [17.5, 1, 59], [18.5, 1.5, 64], [20, 1.5, 62], [21.5, .5, 59], [22, 2, 55], [24, 1, 60], [25, .5, 59], [25.5, 1, 57], [26.5, .5, 60], [27, 1, 64], [28, 1, 63], [29, .5, 59], [29.5, .5, 57], [30, .5, 54], [30.5, .5, 51], [31, 1, 47]] },
   // Am  Am  Dm  E7  F  Dm  E7  E7, with a rose between the teeth
@@ -16,35 +20,23 @@ const BASE = {
   // Dm  Dm  Bb  A7  Gm  Dm  E7  A7, with oil on its hands
   bench: { up: -2, root: [38, 38, 34, 33, 43, 38, 40, 33], mode: ['m', 'm', 'M', 'd', 'm', 'm', 'd', 'd'], chord: [[62, 65, 69, 72], [61, 65, 69, 74], [62, 65, 69, 70], [61, 64, 67, 69], [62, 65, 67, 70], [62, 65, 69, 74], [62, 64, 68, 71], [61, 64, 67, 70]],
     tune: [[0, .5, 50], [.5, .5, 53], [1, 1, 57], [2, .5, 56], [2.5, 1.5, 57], [4, .5, 50], [4.5, .5, 53], [5, 1, 57], [6, 2, 61], [8, 1, 62], [9, .5, 58], [9.5, .5, 57], [10, 2, 53], [12, 1, 52], [13, .5, 55], [13.5, .5, 57], [14, 2, 49], [16, .5, 55], [16.5, .5, 58], [17, 1, 62], [18, .5, 60], [18.5, 1.5, 58], [20, 1, 57], [21, 1, 53], [22, 2, 50], [24, 1, 52], [25, .5, 56], [25.5, .5, 59], [26, 1, 62], [27, 1, 59], [28, 1, 61], [29, .5, 58], [29.5, .5, 55], [30, 1, 52], [31, 1, 49]] },
-} satisfies Partial<Record<Look, Song>>;
-/** For now the later tables borrow a song: other bars first, in another key. Bars 4 and 8 have to lead back to the start. */
-const borrow = (s: Song, by: number, bars: number[]): Song => ({ up: s.up + by, root: bars.map(b => s.root[b] + by), mode: bars.map(b => s.mode[b]), chord: bars.map(b => s.chord[b].map(n => n + by)), tune: bars.flatMap((b, i) => s.tune.filter(n => Math.floor(n[0] / 4) === b).map(([at, l, n]): [number, number, number] => [at + (i - b) * 4, l, n + by])) });
-export const SONGS: Record<Look, Song> = { ...BASE, kitchen: borrow(BASE.cafe, 2, [4, 5, 0, 3, 1, 2, 0, 7]), felt: borrow(BASE.map, 3, [4, 5, 6, 3, 0, 2, 6, 7]), piano: borrow(BASE.bench, 2, [4, 5, 0, 3, 2, 4, 1, 7]), desk: borrow(BASE.map, -2, [0, 4, 2, 7, 6, 5, 2, 3]) };
+  // Am  E7  Am  E7  F  C  Dm  E7: a tarantella, three to every beat
+  kitchen: { up: 5, root: [45, 40, 45, 40, 41, 36, 38, 40], mode: ['m', 'd', 'm', 'd', 'M', 'M', 'm', 'd'], chord: [[64, 69, 72, 76], [64, 68, 71, 74], [64, 69, 72, 76], [62, 68, 71, 76], [65, 69, 72, 77], [64, 67, 72, 76], [65, 69, 74, 77], [64, 68, 71, 74]],
+    tune: threes([[76, 2, 75, 1, 76, 1, 77, 1, 76, 1, 74, 1, 72, 1, 71, 1, 69, 3], [71, 2, 70, 1, 71, 1, 72, 1, 71, 1, 68, 1, 69, 1, 65, 1, 64, 3], [69, 1, 71, 1, 72, 1, 74, 1, 72, 1, 74, 1, 76, 2, 77, 1, 76, 3], [80, 2, 77, 1, 76, 1, 74, 1, 72, 1, 71, 2, 74, 1, 68, 3], [81, 2, 79, 1, 77, 1, 76, 1, 77, 1, 81, 1, 79, 1, 77, 1, 72, 3], [79, 2, 77, 1, 76, 1, 74, 1, 76, 1, 79, 1, 77, 1, 76, 1, 72, 3], [77, 2, 76, 1, 74, 1, 73, 1, 74, 1, 77, 1, 76, 1, 74, 1, 69, 3], [68, 1, 71, 1, 74, 1, 76, 1, 74, 1, 71, 1, 68, 1, 71, 1, 68, 1, 64, 1, 66, 1, 68, 1]]) },
+  // Cm  F7  Bb  G7  Cm  Fm  D7  G7: long after midnight, and nobody goes home
+  felt: { up: -4, root: [36, 41, 34, 43, 36, 41, 38, 43], mode: ['m', 'd', 'M', 'd', 'm', 'm', 'm', 'd'], chord: [[63, 67, 70, 74], [63, 67, 69, 72], [62, 65, 69, 72], [62, 65, 68, 71], [63, 67, 70, 74], [63, 65, 68, 72], [60, 65, 68, 74], [59, 65, 68, 74]],
+    tune: threes([[67, 2, 70, 1, 72, 3, 75, 2, 74, 1, 72, 3], [69, 5, 72, 1, 75, 5, 74, 1], [74, 2, 70, 1, 69, 3, 65, 3, 69, 2, 70, 1], [71, 5, 74, 1, 77, 3, 80, 2, 79, 1], [79, 3, 75, 2, 72, 1, 70, 3, 67, 3], [68, 2, 72, 1, 75, 3, 77, 5, 75, 1], [74, 2, 77, 1, 80, 3, 77, 2, 74, 1, 72, 3], [71, 2, 68, 1, 67, 3, 65, 2, 68, 1, 71, 3]]) },
+  // Dm  Bb  Gm  A7  Dm  F  Gm  A7: the soloist is in a hurry
+  piano: { up: -2, root: [38, 34, 43, 45, 38, 41, 43, 45], mode: ['m', 'M', 'm', 'd', 'm', 'M', 'm', 'd'], chord: [[62, 65, 69, 74], [62, 65, 70, 74], [62, 67, 70, 74], [61, 64, 67, 73], [65, 69, 74, 77], [65, 69, 72, 77], [62, 67, 70, 74], [61, 64, 69, 73]],
+    tune: fours([[74, 3, 73, 1, 74, 2, 77, 2, 81, 4, 79, 2, 77, 2], [74, 3, 72, 1, 70, 2, 74, 2, 77, 4, 76, 2, 74, 2], [70, 2, 74, 2, 79, 4, 82, 3, 81, 1, 79, 2, 77, 2], [76, 2, 73, 2, 69, 4, 69, 1, 71, 1, 73, 1, 74, 1, 76, 1, 77, 1, 79, 1, 80, 1], [81, 4, 77, 2, 74, 2, 86, 4, 84, 2, 81, 2], [81, 3, 79, 1, 77, 2, 72, 2, 81, 2, 77, 2, 72, 4], [82, 2, 81, 2, 79, 2, 74, 2, 70, 2, 74, 2, 79, 2, 77, 2], [76, 1, 77, 1, 76, 1, 73, 1, 69, 2, 73, 2, 79, 1, 77, 1, 76, 1, 74, 1, 73, 1, 71, 1, 69, 1, 73, 1]]) },
+  // Em  C#o  C  B7  Am  Em  F#o  B7: the first tune again, but this time they are waiting
+  desk: { up: 0, root: [40, 37, 36, 35, 45, 40, 42, 35], mode: ['m', 'm', 'M', 'd', 'm', 'm', 'm', 'd'], chord: [[64, 67, 71, 76], [61, 64, 67, 71], [60, 64, 67, 72], [63, 66, 69, 71], [60, 64, 69, 72], [59, 64, 67, 71], [60, 64, 66, 69], [63, 66, 69, 71]],
+    tune: fours([[52, 6, 54, 2, 55, 2, 58, 6], [59, 4, 58, 2, 55, 2, 52, 8], [60, 6, 59, 2, 55, 4, 52, 4], [51, 4, 54, 2, 57, 2, 63, 6, 62, 2], [60, 2, 64, 2, 69, 4, 64, 4, 60, 4], [59, 2, 64, 2, 67, 4, 64, 4, 62, 2, 59, 2], [57, 2, 60, 2, 66, 4, 64, 2, 60, 2, 57, 4], [59, 2, 63, 2, 66, 4, 69, 2, 66, 2, 63, 2, 59, 2]]) },
+};
 
-export class Tape {
-  d: Float32Array; R: number; loop: boolean; constructor(secs: number, R: number, loop: boolean) { this.d = new Float32Array(Math.round(secs * R)); this.R = R; this.loop = loop; }
-  /** Writes a sound that starts at `at` seconds. In a loop the tail runs on at the start. */
-  add(at: number, secs: number, f: (t: number, i: number) => number) { const { d, R } = this, n0 = Math.round(at * R), n = Math.round(secs * R); for (let i = 0; i < n; i++) { let k = n0 + i; if (k >= d.length) { if (!this.loop) break; k %= d.length; } d[k] += f(i / R, i); } }
-  level(peak: number) { let m = 0; for (const v of this.d) m = Math.max(m, Math.abs(v)); if (m) for (let i = 0; i < this.d.length; i++) this.d[i] *= peak / m; return this; }
-}
-const S = 60 / BPM;
-/** A plucked string: noise going round in a loop that gets duller each time. */
-function pluck(T: Tape, at: number, secs: number, note: number, v: number, dull: number, damp: number, seed: number, pick = .13, wobble = 0) {
-  const { R } = T, L = R / hz(note), n = Math.floor(L), fr = L - n - .5, b = new Float32Array(n + 2); let lp = 0, mean = 0; for (let i = 0; i < b.length; i++) { lp += (rnd(seed * 997 + i) * 2 - 1 - lp) * dull; b[i] = lp; mean += lp; } mean /= b.length; for (let i = 0; i < b.length; i++) b[i] -= mean; const c = Float32Array.from(b), off = Math.max(1, Math.floor(b.length * pick)); for (let i = 0; i < b.length; i++) b[i] = c[i] - c[(i + b.length - off) % b.length] * .9;
-  let p = 0, last = 0, ap = 0, apx = 0; const g = Math.pow(.001, 1 / (damp * hz(note))), al = (1 - clamp(fr, 0, 1)) / (1 + clamp(fr, 0, 1)), rel = secs; T.add(at, secs + .12, t => { const x = b[p], y = (x * .5 + last * .5) * g; last = x; const z = al * (y - ap) + apx; apx = y; ap = z; b[p] = z; p = (p + 1) % n; const e = t > rel ? Math.max(0, 1 - (t - rel) / .12) : 1; return x * v * e * (wobble ? 1 - wobble * (.5 + .5 * Math.sin(TAU * 6.4 * (at + t))) : 1) * Math.min(1, t * 900); });
-}
-const noise = (seed: number) => (i: number) => rnd(seed * 131 + i) * 2 - 1;
-function hiss(T: Tape, at: number, secs: number, v: number, decay: number, hp: number, seed: number) { const n = noise(seed); let l = 0; const a = 1 - Math.exp(-TAU * hp / T.R); T.add(at, secs, (t, i) => { const x = n(i); l += (x - l) * a; return (x - l) * v * Math.exp(-t * decay); }); }
-function drum(T: Tape, at: number, v: number, f0: number, f1: number, fall: number, decay: number) { let ph = 0; T.add(at, .4, t => { ph += TAU * (f1 + (f0 - f1) * Math.exp(-t * fall)) / T.R; return Math.sin(ph) * v * Math.exp(-t * decay) * Math.min(1, t * 700); }); }
-/** Four horns in unison with themselves: a buzz that opens when they blow. */
-function horns(T: Tape, at: number, secs: number, notes: number[], v: number, swell: boolean, seed: number) {
-  notes.forEach((m, k) => { const f = hz(m), R = T.R, ph = [rnd(seed + k), rnd(seed + k + 9)], de = [.9972, 1.0031]; let a = 0, b = 0; const saw = (p: number, dt: number) => { let y = 2 * p - 1; if (p < dt) { const t = p / dt; y -= t + t - t * t - 1; } else if (p > 1 - dt) { const t = (p - 1) / dt; y -= t * t + t + t + 1; } return y; };
-    T.add(at + k * .004, secs + .1, t => { let x = 0; for (let j = 0; j < 2; j++) { const dt = f * de[j] * (1 + (t > .18 ? .0045 * Math.sin(TAU * 5.6 * t) : 0) - .03 * Math.exp(-t * 60)) / R; ph[j] = (ph[j] + dt) % 1; x += saw(ph[j], dt); } const e = swell ? Math.pow(clamp(t / secs), 2) : Math.min(1, t * 90) * Math.exp(-t * 2.4), cut = 500 + (swell ? 3600 * e : 3900 * Math.exp(-t * 9) + 700), c = 1 - Math.exp(-TAU * cut / R); a += (x - a) * c; b += (a - b) * c; return b * v * e * (t > secs ? Math.max(0, 1 - (t - secs) / .1) : 1); }); });
-}
-function bell(T: Tape, at: number, note: number, v: number, decay = 2.2) { const f = hz(note); T.add(at, 1.6, t => (Math.sin(TAU * f * t) + .28 * Math.sin(TAU * f * 3.98 * t) * Math.exp(-t * 9) + .1 * Math.sin(TAU * f * 9.9 * t) * Math.exp(-t * 30)) * v * Math.exp(-t * decay) * (1 - .28 * (.5 + .5 * Math.sin(TAU * 5.2 * t))) * Math.min(1, t * 1200) * Math.min(1, (1.6 - t) * 8)); }
-
+type Part = (R: number, G: Song) => Tape;
 /** 0 bass and watch, 1 drums, 2 guitar, 3 horns, 4 bongos and vibraphone */
-export const PARTS: ((R: number, G: Song) => Tape)[] = [
+const FIRST: Part[] = [
   (R, G) => { const T = new Tape(SECS, R, true); for (let b = 0; b < 8; b++) RIFF[G.mode[b]].forEach((s, i) => { const at = (b * 4 + i * .5) * S, m = G.root[b] + s; pluck(T, at, i % 2 ? .19 : .23, m, i === 0 ? 1.15 : i % 2 ? .8 : 1, .42, 1.6, b * 8 + i, .22); let ph = 0; T.add(at, .24, t => { ph += TAU * hz(m) / R; return Math.sin(ph) * .34 * Math.exp(-t * 9) * Math.min(1, t * 300) * Math.min(1, (.24 - t) * 40); }); }); for (let i = 0; i < 64; i++) { hiss(T, i * .5 * S, .03, i % 2 ? .07 : .12, 190, 4200, i % 2); T.add(i * .5 * S, .03, t => Math.sin(TAU * (i % 2 ? 2350 : 2900) * t) * .05 * Math.exp(-t * 220)); } return T.level(.8); },
   (R, G) => { const T = new Tape(SECS, R, true); for (let b = 0; b < 8; b++) { const o = b * 4, fill = b === 7; for (const k of [0, 1.5, 2, ...(b % 2 ? [3.5] : [2.75])]) drum(T, (o + k) * S, k % 1 ? .7 : 1, 150, 47, 34, 9); for (const k of fill ? [1, 2.5, 2.75, 3, 3.25, 3.5, 3.75] : [1, 3]) { drum(T, (o + k) * S, .42, 260, 175, 40, 20); hiss(T, (o + k) * S, .22, fill && k > 2 ? .3 + (k - 2) * .16 : .5, 19, 1500, 40 + b); } for (let i = 0; i < 8; i++) { hiss(T, (o + i * .5) * S, .3, i % 2 ? .1 : .16, i === 7 ? 9 : 26, 7000, 70 + i % 3); if (i % 2 === 0) T.add((o + i * .5) * S, .3, t => (Math.sin(TAU * 5100 * t) + Math.sin(TAU * 6870 * t) * .7) * .018 * Math.exp(-t * 11)); } } hiss(T, 0, 1.3, .34, 3.1, 4500, 99); return T.level(.85); },
   (R, G) => { const T = new Tape(SECS, R, true); G.tune.forEach(([b, l, m], i) => { pluck(T, b * S, l * S * .97, m, 1, .82, 3.4, 300 + i, .09, .42); pluck(T, b * S + .006, l * S * .97, m + 12, .24, .7, 2, 600 + i, .12, .42); }); return T.level(.8); },
@@ -52,4 +44,54 @@ export const PARTS: ((R: number, G: Song) => Tape)[] = [
   (R, G) => { const T = new Tape(SECS, R, true), P = [1, 0, .4, .7, 0, .5, .8, .3, 1, .3, 0, .7, .5, 0, .9, .6]; for (let b = 0; b < 8; b++) { for (let i = 0; i < 16; i++) { const v = P[(i + (b % 2) * 3) % 16]; if (!v) continue; const low = i % 8 === 6 || i % 8 === 3, at = (b * 4 + i * .25) * S; drum(T, at, v * .42, low ? 330 : 520, low ? 235 : 390, 60, low ? 17 : 26); hiss(T, at, .02, v * .1, 260, 1800, i); } const c = G.chord[b]; [0, 1.5, 2.5, 3.5].forEach((k, i) => bell(T, (b * 4 + k) * S, c[[3, 1, 2, 0][(i + b) % 4]] + 12, .26)); } return T.level(.7); },
 ];
 /** The last chord, for when the plan works. */
-export const FINAL = (R: number, G: Song) => { const T = new Tape(3.4, R, false); horns(T, 0, 1.1, [52, 59, 64, 67, 71, 73].map(n => n + G.up), .26, false, 5); [28, 40, 47].map(n => n + G.up).forEach((m, i) => pluck(T, 0, 2.6, m, .8, .5, 4, i, .2)); [52, 59, 64, 67, 73].map(n => n + G.up).forEach((m, i) => pluck(T, .012 * i, 2.8, m, .5, .8, 4.5, 40 + i, .1, .4)); drum(T, 0, 1.2, 160, 42, 30, 6); hiss(T, 0, 2.6, .5, 2, 3800, 7); bell(T, .02, 88 + G.up, .22, 1.2); bell(T, .1, 85 + G.up, .18, 1.2); return T.level(.85); };
+const LAST: Part = (R, G) => { const T = new Tape(3.4, R, false); horns(T, 0, 1.1, [52, 59, 64, 67, 71, 73].map(n => n + G.up), .26, false, 5); [28, 40, 47].map(n => n + G.up).forEach((m, i) => pluck(T, 0, 2.6, m, .8, .5, 4, i, .2)); [52, 59, 64, 67, 73].map(n => n + G.up).forEach((m, i) => pluck(T, .012 * i, 2.8, m, .5, .8, 4.5, 40 + i, .1, .4)); drum(T, 0, 1.2, 160, 42, 30, 6); hiss(T, 0, 2.6, .5, 2, 3800, 7); bell(T, .02, 88 + G.up, .22, 1.2); bell(T, .1, 85 + G.up, .18, 1.2); return T.level(.85); };
+
+/** The watch that every bass player carries. */
+const tick = (T: Tape, v = 1) => { for (let i = 0; i < 64; i++) { hiss(T, i * .5 * S, .03, (i % 2 ? .07 : .12) * v, 190, 4200, i % 2); T.add(i * .5 * S, .03, t => Math.sin(TAU * (i % 2 ? 2350 : 2900) * t) * .05 * v * Math.exp(-t * 220)); } };
+const kick = (T: Tape, b: number, v: number) => drum(T, b * S, v, 150, 47, 34, 9), snare = (T: Tape, b: number, v: number, seed: number) => { drum(T, b * S, .42 * v, 260, 175, 40, 20); hiss(T, b * S, .2, .5 * v, 20, 1500, seed); };
+const each = (f: (b: number, o: number) => void) => { for (let b = 0; b < 8; b++) f(b, b * 4); }, loop = (R: number, peak: number, f: (T: Tape) => void) => { const T = new Tape(SECS, R, true); f(T); return T.level(peak); };
+
+/** Nonna's kitchen: bass, tambourine and spoons, mandolin, accordion, bottles. */
+const KITCHEN: Part[] = [
+  (R, G) => loop(R, .8, T => { each((b, o) => { const r = G.root[b], five = r + (r > 41 ? -5 : 7); [r, five, r, b % 2 ? five : r + 12].forEach((m, i) => bass(T, (o + i) * S, .34, m, i % 2 ? .8 : 1, b * 4 + i)); }); tick(T); }),
+  (R) => loop(R, .85, T => each((b, o) => { for (let i = 0; i < 12; i++) jingle(T, (o + i / 3) * S, i % 3 === 0 ? .8 : i % 3 === 2 ? .52 : .3, 30 + i); for (const k of [0, 2]) kick(T, o + k, .95); for (const k of [1, 3]) { hiss(T, (o + k) * S, .12, .42, 34, 1300, 60 + b); drum(T, (o + k) * S, .5, 330, 215, 50, 20); } for (const k of b % 4 === 3 ? [2, 2 + 1 / 3, 2 + 2 / 3, 3, 3 + 1 / 3, 3 + 2 / 3] : [1 + 2 / 3, 3 + 2 / 3]) { wood(T, (o + k) * S, 1180, .34, 60); wood(T, (o + k) * S + .012, 1420, .26, 70); } })),
+  (R, G) => loop(R, .8, T => G.tune.forEach(([b, l, m], i) => mandolin(T, b * S, l * S * .96, m, l > .4 ? .9 : 1, 300 + i * 40))),
+  (R, G) => loop(R, .75, T => each((b, o) => { const c = G.chord[b]; if (b === 3 || b === 7) { reeds(T, o * S, .12, c, .2, b); reeds(T, (o + 1) * S, 2.8 * S, c, .16, b + 9); } else for (const k of [1, 3]) { reeds(T, (o + k - 1 / 3) * S, .07, c.slice(1), .13, b + k); reeds(T, (o + k) * S, .15, c, .2, b * 2 + k); } })),
+  (R, G) => loop(R, .5, T => each((b, o) => { const c = G.chord[b]; [0, 2 / 3, 1, 5 / 3, 2, 8 / 3, 3].forEach((k, i) => { const m = c[(i * 2 + b) % 4] + 12, f = hz(m); T.add((o + k) * S, .4, t => (Math.sin(TAU * f * t) + .22 * Math.sin(TAU * f * 2.02 * t) * Math.exp(-t * 20)) * .36 * Math.exp(-t * 8) * Math.min(1, t * 220) * Math.min(1, (.4 - t) * 20)); hiss(T, (o + k) * S, .06, .14, 60, 900, i); }); })),
+];
+/** The card table: walking bass, brushes, a trumpet in a hat, a small organ, snapping fingers and vibraphone. */
+const WALK = [[36, 39, 43, 46], [41, 45, 48, 47], [46, 45, 41, 38], [43, 47, 50, 49], [48, 46, 43, 39], [41, 44, 48, 45], [38, 41, 44, 42], [43, 41, 38, 35]];
+const FELT: Part[] = [
+  (R) => loop(R, .8, T => { each((b, o) => WALK[b].forEach((m, i) => { bass(T, (o + i) * S, .42, m, i % 2 ? .88 : 1, b * 4 + i); if (i === 3 && b % 2) bass(T, (o + i + 2 / 3) * S, .1, m, .45, b + 70); })); tick(T); }),
+  (R) => loop(R, .85, T => each((b, o) => { for (let i = 0; i < 4; i++) { sweep(T, (o + i) * S, S * .95, i % 2 ? .5 : .32, b * 4 + i); hiss(T, (o + i) * S, .3, i % 2 ? .2 : .15, 11, 6500, 80 + i % 2); T.add((o + i) * S, .5, t => (Math.sin(TAU * 4380 * t) + Math.sin(TAU * 5970 * t) * .7) * .03 * Math.exp(-t * 7)); if (i % 2) hiss(T, (o + i + 2 / 3) * S, .2, .13, 16, 6500, 90); } kick(T, o, .6); kick(T, o + 2, .5); if (b % 4 === 3) for (const [k, v] of [[2 + 2 / 3, .5], [3, .7], [3 + 1 / 3, .8], [3 + 2 / 3, 1]]) snare(T, o + k, v, 44 + b); else snare(T, o + 3 + 2 / 3, .28, 45); })),
+  (R, G) => loop(R, .42, T => G.tune.forEach(([b, l, m], i) => muted(T, b * S, l * S * (l > .9 ? .9 : .82), m, l > .5 ? 1 : .8, 300 + i))),
+  (R, G) => loop(R, .62, T => each((b, o) => { const c = G.chord[b]; if (b === 3 || b === 7) organ(T, (o + 2 / 3) * S, 2.9 * S, c, .17); else for (const [k, l] of b % 2 ? [[2 / 3, .16], [2, .5]] : [[1 + 2 / 3, .14], [3, .2]]) organ(T, (o + k) * S, l, c, .22); })),
+  (R, G) => loop(R, .7, T => each((b, o) => { for (const k of [1, 3]) { hiss(T, (o + k) * S, .05, .7, 85, 1700, 5); wood(T, (o + k) * S, 1950, .2, 90); } const c = G.chord[b]; [[0, 0], [2 / 3, 2], [2, 3], [2 + 2 / 3, 1], [3 + 2 / 3, 2]].forEach(([k, i]) => bell(T, (o + k) * S, c[(i + b) % 4] + 12, .26)); })),
+];
+/** The concert: left hand and double bass with a metronome, kettledrums, the right hand, strings, harp and glockenspiel. */
+const PIANO: Part[] = [
+  (R, G) => loop(R, .62, T => { each((b, o) => { const r = G.root[b], k = r > 40 ? r - 12 : r; [0, 12, 7, 12, 0, 12, 7, 12].forEach((s, i) => grand(T, (o + i * .5) * S, .2, k + s, i % 4 === 0 ? .9 : .55, b * 8 + i)); bass(T, o * S, .4, r, .7, b); bass(T, (o + 2) * S, .4, r, .6, b + 9); }); for (let i = 0; i < 32; i++) wood(T, i * S, i % 4 ? 1500 : 2050, .3, 70); }),
+  (R, G) => loop(R, .66, T => each((b, o) => { const r = G.root[b] < 38 ? G.root[b] + 12 : G.root[b]; kettle(T, o * S, r, 1); kettle(T, (o + 1.5) * S, r, .5); kettle(T, (o + 2) * S, r > 43 ? r - 5 : r + 7 > 48 ? r - 5 : r + 7, .8); if (b % 4 === 3) for (let i = 0; i < 8; i++) kettle(T, (o + 2 + i * .25) * S, r, .3 + i * .09); for (let i = 0; i < 16; i++) if ([0, 3, 4, 6, 8, 11, 12, 14, 15].includes(i)) { hiss(T, (o + i * .25) * S, .09, i % 4 ? .2 : .36, 40, 1900, 50 + i); } if (b === 0 || b === 4) hiss(T, o * S, 1.4, .3, 3, 4200, 99); })),
+  (R, G) => loop(R, .7, T => { G.tune.forEach(([b, l, m], i) => { const v = l > .3 ? 1 : .8; grand(T, b * S, Math.max(.16, l * S * .98), m, v, 300 + i); grand(T, b * S + .005, Math.max(.14, l * S * .9), m - 12, v * .6, 400 + i); }); each((b, o) => { if (b === 3 || b === 7) return; G.chord[b].slice(0, 3).forEach((m, i) => grand(T, (o + 1.5 + i * .012) * S, .22, m, .24, 500 + b + i)); }); }),
+  (R, G) => loop(R, .54, T => each((b, o) => { const c = G.chord[b]; if (b === 3 || b === 7) { strings(T, o * S, 3.9 * S, c.map(m => m + 12), .2, 1.6, true, b); } else { strings(T, o * S, 1.9 * S, c, .13, .12, false, b); for (const k of [2, 2.5, 3, 3.5]) strings(T, (o + k) * S, .09, c, .2, .012, false, b * 3 + k); } })),
+  (R, G) => loop(R, .7, T => each((b, o) => { const c = [...G.chord[b], ...G.chord[b].map(m => m + 12)]; for (let i = 0; i < 8; i++) pluck(T, (o + i * .5) * S, .5, c[[0, 2, 4, 6, 7, 5, 3, 1][i]], .7, .6, 1.8, b * 8 + i, .3); bell(T, o * S, c[7], .2, 3); if (b % 2) bell(T, (o + 2.5) * S, c[6], .16, 3); })),
+];
+/** When the typewriter types, in quarter beats. The one on the desk moves with it. */
+export const TYPING = [1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0];
+/** The chief's desk: low piano and bass, drums and a typewriter, the guitar of the first job, trombones, xylophone and his telephone. */
+const DESK: Part[] = [
+  (R, G) => loop(R, .8, T => { each((b, o) => { [0, 0, 0, 3, 0, 0, 6, 5].forEach((s, i) => { const m = G.root[b] + (G.mode[b] === 'm' || s < 4 ? s && G.mode[b] !== 'm' ? 4 : s : s === 6 ? 10 : 7), v = [1, .55, .8, .9, .6, .7, 1, .9][i]; grand(T, (o + i * .5) * S, .16, m, v * .75, b * 8 + i); pluck(T, (o + i * .5) * S, .2, m, v * .8, .42, 1.6, b * 8 + i, .22); }); }); tick(T); }),
+  (R) => loop(R, .85, T => each((b, o) => { for (const k of [0, .75, 2, 2.75]) kick(T, o + k, k % 1 ? .7 : 1); for (const k of b % 4 === 3 ? [1, 2.5, 3, 3.25, 3.5, 3.75] : [1, 3]) snare(T, o + k, k > 3 ? .7 + k * .1 : .9, 40 + b); for (let i = 0; i < 16; i++) if (TYPING[(i + (b % 2) * 2) % 16]) typed(T, (o + i * .25) * S, i % 4 ? .34 : .5, b * 16 + i); if (b % 2) { T.add((o + 3.5) * S, .9, t => Math.sin(TAU * 2640 * t) * .22 * Math.exp(-t * 5) * Math.min(1, (.9 - t) * 8)); hiss(T, (o + 3.62) * S, .16, .2, 14, 2400, 7); } if (b === 0) hiss(T, 0, 1.3, .34, 3.1, 4500, 99); })),
+  (R, G) => loop(R, .8, T => G.tune.forEach(([b, l, m], i) => { pluck(T, b * S, l * S * .97, m, 1, .82, 3.4, 300 + i, .09, .42); pluck(T, b * S + .006, l * S * .97, m - 12, .5, .5, 3, 600 + i, .12, .3); })),
+  (R, G) => loop(R, .75, T => each((b, o) => { const c = G.chord[b].map((m, i) => i === 3 ? m - 24 : m - 12); if (b === 3 || b === 7) { horns(T, o * S, .2, c, .34, false, b); horns(T, (o + 1) * S, 2.8 * S, G.chord[b], .32, true, b + 20); } else for (const [k, l, v] of b % 2 ? [[0, .3, .36], [2.5, .13, .3], [3, .13, .32]] : [[0, .42, .38], [1.5, .13, .28]]) horns(T, (o + k) * S, l, c, v, false, b * 3 + k); })),
+  (R, G) => loop(R, .7, T => each((b, o) => { const c = G.chord[b]; [0, .75, 1.5, 2.25, 3, 3.5].forEach((k, i) => wood(T, (o + k) * S, hz(c[(i * 3 + b) % 4] + 12), .5, 15)); if (b === 3 || b === 7) { ring(T, (o + 1) * S, .5 * S, .13); ring(T, (o + 2) * S, .5 * S, .13); } })),
+];
+/** The last chord of every band, for when the plan works. */
+const end = (R: number, f: (T: Tape) => void) => { const T = new Tape(3.4, R, false); f(T); return T.level(.85); };
+export const BANDS: Record<Look, { parts: Part[]; final: Part }> = {
+  map: { parts: FIRST, final: LAST }, cafe: { parts: FIRST, final: LAST }, bench: { parts: FIRST, final: LAST },
+  kitchen: { parts: KITCHEN, final: R => end(R, T => { bass(T, 0, 1.6, 33, 1, 1); mandolin(T, 0, 1.5, 81, .7, 5); mandolin(T, 0, 1.5, 76, .6, 55); reeds(T, 0, 1.4, [57, 64, 69, 73, 76], .13, 3); kick(T, 0, 1.1); for (let i = 0; i < 18; i++) jingle(T, i * .07, .7 - i * .03, i); jingle(T, 1.5, 1, 4); kick(T, 3.2, .9); reeds(T, 1.5, .16, [57, 64, 69, 73, 76, 81], .17, 8); bass(T, 1.5, .5, 33, 1, 2); }) },
+  felt: { parts: FELT, final: R => end(R, T => { bass(T, 0, 2.6, 36, 1, 1); organ(T, 0, 1.9, [51, 55, 57, 62], .13); [63, 67, 69, 74, 79, 84].forEach((m, i) => bell(T, i * .075, m + 12, .2, 1.2)); muted(T, .5, 1.3, 74, .5, 2); hiss(T, 0, 2.8, .3, 1.6, 5000, 7); kick(T, 0, .8); }) },
+  piano: { parts: PIANO, final: R => end(R, T => { [26, 38, 45, 50, 54, 57, 62, 66, 69, 74, 78, 81, 86, 90].forEach((m, i) => grand(T, i * .022, 3, m, .62, i)); strings(T, 0, 1.9, [62, 66, 69, 74, 78], .11, .5, false, 4); kettle(T, 0, 38, 1); kettle(T, .02, 45, .6); hiss(T, 0, 2.6, .34, 2, 3800, 7); }) },
+  desk: { parts: DESK, final: R => { const T = LAST(R, SONGS.desk); grand(T, 0, 3, 28, .8, 3); grand(T, 0, 3, 40, .6, 4); kettle(T, 0, 40, .8); T.add(1.55, 1.4, t => Math.sin(TAU * 2640 * t) * .16 * Math.exp(-t * 3)); typed(T, 1.3, .3, 1); typed(T, 1.42, .3, 2); return T.level(.85); } },
+};
