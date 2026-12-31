@@ -15,15 +15,14 @@ export interface Input { /** -1 left to 1 right */ steer: number; gas: number; b
 export const IDLE: Input = { steer: 0, gas: 0, brake: 0, slide: false };
 
 export interface Tune {
-  name: string; note: string; /** units per second */ top: number; gas: number; brake: number; /** sideways hold of all tyres together */ grip: number;
+  /** units per second */ top: number; gas: number; brake: number; /** sideways hold of all tyres together */ grip: number;
   /** how much hold the rear keeps while sliding */ rear: number; /** how far the tail hangs out at full steer, in radians */ angle: number; /** how hard the car goes to that angle */ snap: number;
   /** 0: the slide ends with the button. 1: it lasts as long as you keep steering into it. */ hold: number; /** part of the speed a slide gives back */ keep: number; /** how fast the wheels turn */ hands: number; /** sharpness of the nose */ nose: number;
 }
-export const TUNES: Tune[] = [
-  { name: 'Loose', note: 'Tap to break away, steer to hold it', top: 34, gas: 25, brake: 52, grip: 54, rear: .84, angle: .82, snap: 6.2, hold: 1, keep: .62, hands: 11, nose: 1 },
-  { name: 'Planted', note: 'Grips hard, slides only while you hold the button', top: 34, gas: 27, brake: 60, grip: 68, rear: .92, angle: .62, snap: 7.5, hold: 0, keep: .7, hands: 11, nose: 1.1 },
-  { name: 'Wild', note: 'Heavy tail, big angles', top: 36, gas: 27, brake: 46, grip: 46, rear: .74, angle: 1.12, snap: 4.6, hold: 1, keep: .56, hands: 8, nose: .92 },
-];
+/** How the crew's cars drive: tap to break away, steer to hold it. */
+export const LOOSE: Tune = { top: 34, gas: 25, brake: 52, grip: 54, rear: .84, angle: .82, snap: 6.2, hold: 1, keep: .62, hands: 11, nose: 1 };
+/** The police: more hold and no show. */
+export const COP: Tune = { top: 31, gas: 24, brake: 60, grip: 66, rear: .92, angle: .62, snap: 7.5, hold: 0, keep: .7, hands: 11, nose: 1.1 };
 
 export interface Hit { x: number; y: number; /** 0 to about 1.5 */ pw: number; kind: string }
 export interface Car {

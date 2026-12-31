@@ -1,0 +1,43 @@
+// The music, note by note and instrument by instrument: eight bars at 128 beats a minute, which is exactly the fifteen seconds of a job.
+// Every car of the crew brings one instrument. Pure numbers in, sound samples out, so it can be checked without speakers.
+import { clamp, rnd } from './core/math.ts';
+
+export const BPM = 128, BEATS = 32, SECS = BEATS * 60 / BPM; const TAU = Math.PI * 2, hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+// Em  Em  C  B7  Em  G  Am  B7
+const ROOT = [40, 40, 36, 35, 40, 43, 45, 47], RIFF = { m: [0, 0, 3, 0, 5, 0, 6, 7], M: [0, 0, 4, 0, 7, 0, 9, 7], d: [0, 0, 4, 0, 7, 0, 10, 9] }, MODE: (keyof typeof RIFF)[] = ['m', 'm', 'M', 'd', 'm', 'M', 'm', 'd'];
+const CHORD = [[64, 67, 71, 74], [64, 67, 71, 73], [64, 67, 72, 74], [63, 66, 69, 71], [64, 67, 71, 74], [62, 67, 71, 74], [64, 69, 72, 76], [63, 69, 71, 75]];
+/** beat, length, note */
+const TUNE: [number, number, number][] = [[0, 1.5, 52], [1.5, .5, 54], [2, 1, 55], [3, 1, 54], [4, 1.5, 52], [5.5, .5, 51], [6, 2, 47], [8, 1.5, 55], [9.5, .5, 57], [10, 1, 59], [11, .5, 57], [11.5, .5, 55], [12, 1.5, 54], [13.5, .5, 55], [14, .5, 54], [14.5, 1.5, 51], [16, 1, 52], [17, .5, 55], [17.5, 1, 59], [18.5, 1.5, 64], [20, 1.5, 62], [21.5, .5, 59], [22, 2, 55], [24, 1, 60], [25, .5, 59], [25.5, 1, 57], [26.5, .5, 60], [27, 1, 64], [28, 1, 63], [29, .5, 59], [29.5, .5, 57], [30, .5, 54], [30.5, .5, 51], [31, 1, 47]];
+
+export class Tape {
+  d: Float32Array; R: number; loop: boolean; constructor(secs: number, R: number, loop: boolean) { this.d = new Float32Array(Math.round(secs * R)); this.R = R; this.loop = loop; }
+  /** Writes a sound that starts at `at` seconds. In a loop the tail runs on at the start. */
+  add(at: number, secs: number, f: (t: number, i: number) => number) { const { d, R } = this, n0 = Math.round(at * R), n = Math.round(secs * R); for (let i = 0; i < n; i++) { let k = n0 + i; if (k >= d.length) { if (!this.loop) break; k %= d.length; } d[k] += f(i / R, i); } }
+  level(peak: number) { let m = 0; for (const v of this.d) m = Math.max(m, Math.abs(v)); if (m) for (let i = 0; i < this.d.length; i++) this.d[i] *= peak / m; return this; }
+}
+const S = 60 / BPM;
+/** A plucked string: noise going round in a loop that gets duller each time. */
+function pluck(T: Tape, at: number, secs: number, note: number, v: number, dull: number, damp: number, seed: number, pick = .13, wobble = 0) {
+  const { R } = T, L = R / hz(note), n = Math.floor(L), fr = L - n - .5, b = new Float32Array(n + 2); let lp = 0, mean = 0; for (let i = 0; i < b.length; i++) { lp += (rnd(seed * 997 + i) * 2 - 1 - lp) * dull; b[i] = lp; mean += lp; } mean /= b.length; for (let i = 0; i < b.length; i++) b[i] -= mean; const c = Float32Array.from(b), off = Math.max(1, Math.floor(b.length * pick)); for (let i = 0; i < b.length; i++) b[i] = c[i] - c[(i + b.length - off) % b.length] * .9;
+  let p = 0, last = 0, ap = 0, apx = 0; const g = Math.pow(.001, 1 / (damp * hz(note))), al = (1 - clamp(fr, 0, 1)) / (1 + clamp(fr, 0, 1)), rel = secs; T.add(at, secs + .12, t => { const x = b[p], y = (x * .5 + last * .5) * g; last = x; const z = al * (y - ap) + apx; apx = y; ap = z; b[p] = z; p = (p + 1) % n; const e = t > rel ? Math.max(0, 1 - (t - rel) / .12) : 1; return x * v * e * (wobble ? 1 - wobble * (.5 + .5 * Math.sin(TAU * 6.4 * (at + t))) : 1) * Math.min(1, t * 900); });
+}
+const noise = (seed: number) => (i: number) => rnd(seed * 131 + i) * 2 - 1;
+function hiss(T: Tape, at: number, secs: number, v: number, decay: number, hp: number, seed: number) { const n = noise(seed); let l = 0; const a = 1 - Math.exp(-TAU * hp / T.R); T.add(at, secs, (t, i) => { const x = n(i); l += (x - l) * a; return (x - l) * v * Math.exp(-t * decay); }); }
+function drum(T: Tape, at: number, v: number, f0: number, f1: number, fall: number, decay: number) { let ph = 0; T.add(at, .4, t => { ph += TAU * (f1 + (f0 - f1) * Math.exp(-t * fall)) / T.R; return Math.sin(ph) * v * Math.exp(-t * decay) * Math.min(1, t * 700); }); }
+/** Four horns in unison with themselves: a buzz that opens when they blow. */
+function horns(T: Tape, at: number, secs: number, notes: number[], v: number, swell: boolean, seed: number) {
+  notes.forEach((m, k) => { const f = hz(m), R = T.R, ph = [rnd(seed + k), rnd(seed + k + 9)], de = [.9972, 1.0031]; let a = 0, b = 0; const saw = (p: number, dt: number) => { let y = 2 * p - 1; if (p < dt) { const t = p / dt; y -= t + t - t * t - 1; } else if (p > 1 - dt) { const t = (p - 1) / dt; y -= t * t + t + t + 1; } return y; };
+    T.add(at + k * .004, secs + .1, t => { let x = 0; for (let j = 0; j < 2; j++) { const dt = f * de[j] * (1 + (t > .18 ? .0045 * Math.sin(TAU * 5.6 * t) : 0) - .03 * Math.exp(-t * 60)) / R; ph[j] = (ph[j] + dt) % 1; x += saw(ph[j], dt); } const e = swell ? Math.pow(clamp(t / secs), 2) : Math.min(1, t * 90) * Math.exp(-t * 2.4), cut = 500 + (swell ? 3600 * e : 3900 * Math.exp(-t * 9) + 700), c = 1 - Math.exp(-TAU * cut / R); a += (x - a) * c; b += (a - b) * c; return b * v * e * (t > secs ? Math.max(0, 1 - (t - secs) / .1) : 1); }); });
+}
+function bell(T: Tape, at: number, note: number, v: number, decay = 2.2) { const f = hz(note); T.add(at, 1.6, t => (Math.sin(TAU * f * t) + .28 * Math.sin(TAU * f * 3.98 * t) * Math.exp(-t * 9) + .1 * Math.sin(TAU * f * 9.9 * t) * Math.exp(-t * 30)) * v * Math.exp(-t * decay) * (1 - .28 * (.5 + .5 * Math.sin(TAU * 5.2 * t))) * Math.min(1, t * 1200) * Math.min(1, (1.6 - t) * 8)); }
+
+/** 0 bass and watch, 1 drums, 2 guitar, 3 horns, 4 bongos and vibraphone */
+export const PARTS: ((R: number) => Tape)[] = [
+  R => { const T = new Tape(SECS, R, true); for (let b = 0; b < 8; b++) RIFF[MODE[b]].forEach((s, i) => { const at = (b * 4 + i * .5) * S, m = ROOT[b] + s; pluck(T, at, i % 2 ? .19 : .23, m, i === 0 ? 1.15 : i % 2 ? .8 : 1, .42, 1.6, b * 8 + i, .22); let ph = 0; T.add(at, .24, t => { ph += TAU * hz(m) / R; return Math.sin(ph) * .34 * Math.exp(-t * 9) * Math.min(1, t * 300) * Math.min(1, (.24 - t) * 40); }); }); for (let i = 0; i < 64; i++) { hiss(T, i * .5 * S, .03, i % 2 ? .07 : .12, 190, 4200, i % 2); T.add(i * .5 * S, .03, t => Math.sin(TAU * (i % 2 ? 2350 : 2900) * t) * .05 * Math.exp(-t * 220)); } return T.level(.8); },
+  R => { const T = new Tape(SECS, R, true); for (let b = 0; b < 8; b++) { const o = b * 4, fill = b === 7; for (const k of [0, 1.5, 2, ...(b % 2 ? [3.5] : [2.75])]) drum(T, (o + k) * S, k % 1 ? .7 : 1, 150, 47, 34, 9); for (const k of fill ? [1, 2.5, 2.75, 3, 3.25, 3.5, 3.75] : [1, 3]) { drum(T, (o + k) * S, .42, 260, 175, 40, 20); hiss(T, (o + k) * S, .22, fill && k > 2 ? .3 + (k - 2) * .16 : .5, 19, 1500, 40 + b); } for (let i = 0; i < 8; i++) { hiss(T, (o + i * .5) * S, .3, i % 2 ? .1 : .16, i === 7 ? 9 : 26, 7000, 70 + i % 3); if (i % 2 === 0) T.add((o + i * .5) * S, .3, t => (Math.sin(TAU * 5100 * t) + Math.sin(TAU * 6870 * t) * .7) * .018 * Math.exp(-t * 11)); } } hiss(T, 0, 1.3, .34, 3.1, 4500, 99); return T.level(.85); },
+  R => { const T = new Tape(SECS, R, true); TUNE.forEach(([b, l, m], i) => { pluck(T, b * S, l * S * .97, m, 1, .82, 3.4, 300 + i, .09, .42); pluck(T, b * S + .006, l * S * .97, m + 12, .24, .7, 2, 600 + i, .12, .42); }); return T.level(.8); },
+  R => { const T = new Tape(SECS, R, true); for (let b = 0; b < 8; b++) { const o = b * 4, c = CHORD[b]; if (b === 3 || b === 7) { horns(T, (o + .5) * S, .16, c, .3, false, b); horns(T, (o + 1.5) * S, 2.3 * S, c, .34, true, b + 20); } else for (const [k, l, v] of b % 2 ? [[.5, .13, .26], [1, .13, .3], [2.5, .4, .34]] : [[1.5, .13, .28], [2, .3, .33]]) horns(T, (o + k) * S, l, c, v, false, b * 3 + k); } return T.level(.75); },
+  R => { const T = new Tape(SECS, R, true), P = [1, 0, .4, .7, 0, .5, .8, .3, 1, .3, 0, .7, .5, 0, .9, .6]; for (let b = 0; b < 8; b++) { for (let i = 0; i < 16; i++) { const v = P[(i + (b % 2) * 3) % 16]; if (!v) continue; const low = i % 8 === 6 || i % 8 === 3, at = (b * 4 + i * .25) * S; drum(T, at, v * .42, low ? 330 : 520, low ? 235 : 390, 60, low ? 17 : 26); hiss(T, at, .02, v * .1, 260, 1800, i); } const c = CHORD[b]; [0, 1.5, 2.5, 3.5].forEach((k, i) => bell(T, (b * 4 + k) * S, c[[3, 1, 2, 0][(i + b) % 4]] + 12, .26)); } return T.level(.7); },
+];
+/** The last chord, for when the plan works. */
+export const FINAL = (R: number) => { const T = new Tape(3.4, R, false); horns(T, 0, 1.1, [52, 59, 64, 67, 71, 73], .26, false, 5); [28, 40, 47].forEach((m, i) => pluck(T, 0, 2.6, m, .8, .5, 4, i, .2)); [52, 59, 64, 67, 73].forEach((m, i) => pluck(T, .012 * i, 2.8, m, .5, .8, 4.5, 40 + i, .1, .4)); drum(T, 0, 1.2, 160, 42, 30, 6); hiss(T, 0, 2.6, .5, 2, 3800, 7); bell(T, .02, 88, .22, 1.2); bell(T, .1, 85, .18, 1.2); return T.level(.85); };

@@ -1,0 +1,121 @@
+// One run of the job: the crew, the police, the money and the clock. Fixed steps, no random numbers and no real time, so the same
+// input always gives the same run. Everything on screen is drawn from the frames kept here, which makes rewind and film free.
+import { clamp, mix, smooth, wrap, type Pt } from './math.ts';
+import { COP, DT, HL, HW, LOOSE, drive, newCar, type Car, type Hit, type Input, type Tune } from './car.ts';
+import { Nav } from './nav.ts';
+import { Toys } from './toys.ts';
+import type { Town, World } from './world.ts';
+
+export const CREW = 5, LEN = 15;
+export const St = { go: 0, wreck: 1, caught: 2, away: 3, sunk: 4 } as const; export type St = (typeof St)[keyof typeof St];
+/** One car, crew or police. */
+export interface Who { i: number; cop: boolean; c: Car; st: St; stT: number; bust: number; /** tumbling speed, and how far over */ rv: number; over: number; tape: Snap[] | null; auto: boolean; bag: boolean; post: number; wait: number; on: boolean; goal: number }
+/** What a frame keeps of one car. */
+export interface Snap { x: number; y: number; a: number; z: number; vx: number; vy: number; w: number; roll: number; pitch: number; over: number; wheel: number; sl: number; slip: number; air: number; brake: boolean; gas: number; st: St; bust: number; on: boolean; bag: boolean; auto: boolean; goal: number }
+export interface Money { x: number; y: number; /** car that has it, or -1 when it lies in the street */ on: number }
+export interface Frame { t: number; cars: Snap[]; cops: Snap[]; toys: Float32Array; money: Money }
+export type EvType = 'crash' | 'caught' | 'pick' | 'away' | 'win' | 'sunk' | 'through' | 'open';
+export interface Ev { t: number; type: EvType; x: number; y: number; car: number; cop: number; pw: number }
+export interface Noise extends Hit { t: number; who: number }
+
+const who = (i: number, cop: boolean, p: [number, number, number]): Who => ({ i, cop, c: newCar(...p), st: St.go, stT: 0, bust: 0, rv: 0, over: 0, tape: null, auto: false, bag: false, post: 0, wait: 0, on: false, goal: -1 });
+const snap = (w: Who): Snap => { const c = w.c; return { x: c.x, y: c.y, a: c.a, z: c.z, vx: c.vx, vy: c.vy, w: c.w, roll: c.roll, pitch: c.pitch, over: w.over, wheel: c.wheel, sl: c.sl, slip: -c.vx * Math.sin(c.a) + c.vy * Math.cos(c.a), air: c.airT, brake: c.braking, gas: c.gasNow, st: w.st, bust: w.bust, on: w.on, bag: w.bag, auto: w.auto, goal: w.goal }; };
+const speed = (c: Car) => Math.hypot(c.vx, c.vy);
+
+export class Job {
+  world: World; nav: Nav; town: Town; t = 0; n = 0; cars: Who[] = []; cops: Who[] = []; toys: Toys; frames: Frame[] = []; evs: Ev[] = []; noises: Noise[] = []; won = false; me: number; money: Money; private hits: Hit[] = [];
+  constructor(world: World, nav: Nav, tapes: Snap[][], me: number) {
+    this.world = world; this.nav = nav; const town = this.town = world.town; this.me = me; this.toys = new Toys(world);
+    for (let i = 0; i <= me; i++) { const w = who(i, false, town.starts[i]); if (i < me) w.tape = tapes[i]; this.cars.push(w); }
+    this.cops = town.cops.map((p, i) => ({ ...who(i, true, [p.x, p.y, p.a]), post: p.post ?? 0, wait: p.wait ?? 0, on: !!p.post })); for (const w of [...this.cars, ...this.cops]) w.c.z = world.ground(w.c.x, w.c.y);
+    this.cars[0].bag = true; this.money = { x: this.cars[0].c.x, y: this.cars[0].c.y, on: 0 }; this.record();
+  }
+  get player() { return this.cars[this.me]; }
+  private ev(type: EvType, x: number, y: number, car = -1, cop = -1, pw = 1) { this.evs.push({ t: this.t, type, x, y, car, cop, pw }); }
+  private record() { this.frames.push({ t: this.t, cars: this.cars.map(snap), cops: this.cops.map(snap), toys: this.toys.snap(), money: { ...this.money } }); }
+  private heard(w: Who) { for (const h of this.hits) this.noises.push({ ...h, t: this.t, who: w.cop ? CREW + w.i : w.i }); this.hits.length = 0; }
+  tune(w: Who): Tune { return w.bag ? { ...LOOSE, top: 32 } : LOOSE; }
+
+  /** Steers for a place, around whatever stands in between. */
+  pilot(c: Car, x: number, y: number, look = 0): Input {
+    const [gx, gy] = this.nav.next(c.x, c.y, x, y), sp = speed(c), v = sp > 6 ? c.a + wrap(Math.atan2(c.vy, c.vx) - c.a) * .7 : c.a, e = wrap(Math.atan2(gy - c.y, gx - c.x) - v), far = Math.hypot(gx - c.x, gy - c.y);
+    return { steer: clamp(e * 2.6, -1, 1), gas: 1, brake: Math.abs(e) > 1.1 && sp > 24 && far < 26 + look ? .8 : 0, slide: false };
+  }
+  /** A crew car on its own way to the boat. When it is lined up for a jump, it jumps. */
+  private home(c: Car): Input {
+    for (const r of this.town.ramps) { if (!r.cut) continue; const k = Math.cos(r.rot), s = Math.sin(r.rot), dx = c.x - r.x, dy = c.y - r.y, u = dx * k + dy * s, v = -dx * s + dy * k; if (u < -34 || u > r.len / 2 + 20 || Math.abs(v) > r.w / 2 || Math.abs(wrap(c.a - r.rot)) > .7) continue; const e = wrap(Math.atan2(r.y + s * (u + 18) - c.y, r.x + k * (u + 18) - c.x) - Math.atan2(c.vy, c.vx)); return { steer: clamp(e * 2.6, -1, 1), gas: 1, brake: 0, slide: false }; }
+    return this.pilot(c, this.town.boat[0], this.town.boat[1]);
+  }
+  /** A wreck: it slides, tumbles and comes to rest on its wheels or its roof. */
+  private tumble(w: Who) {
+    const c = w.c, W = this.world; if (W.wet(c.x, c.y) && c.z < .5) { c.vx *= .9; c.vy *= .9; c.w *= .92; c.x += c.vx * DT; c.y += c.vy * DT; c.a += c.w * DT; c.vz = 0; c.z = mix(c.z, -1, .05); return; } const g = W.ground(c.x, c.y), up = c.z > g + .03, k = up ? .996 : .95; c.vx *= k; c.vy *= k; c.w *= up ? .998 : .94; c.a = wrap(c.a + c.w * DT); c.vz -= 34 * DT; c.z += c.vz * DT; w.over += w.rv * DT; c.roll *= .9; c.pitch *= .9; c.gasNow = 0; c.braking = false; c.airT = 0;
+    if (c.z <= g) { c.z = g; if (c.vz < -5) { this.noises.push({ x: c.x, y: c.y, pw: clamp(-c.vz / 26), kind: 'land', t: this.t, who: w.cop ? CREW + w.i : w.i }); c.vz *= -.36; w.rv *= .6; } else { c.vz = 0; w.over += (Math.round(w.over / Math.PI) * Math.PI - w.over) * .2; w.rv *= .7; } }
+    c.x += c.vx * DT; c.y += c.vy * DT; for (const o of [2, -2]) { const x = c.x + Math.cos(c.a) * o, y = c.y + Math.sin(c.a) * o, d = W.at(x, y); if (d >= HW) continue; const [nx, ny] = W.normal(x, y), v = c.vx * nx + c.vy * ny; c.x += nx * (HW - d); c.y += ny * (HW - d); if (v < 0) { c.vx -= nx * v * 1.4; c.vy -= ny * v * 1.4; } }
+  }
+  private stop(w: Who, st: St) {
+    if (w.st) return; w.st = st; w.stT = this.t; if (!w.bag || st === St.away) return; w.bag = false; const m = this.money; m.on = -1; m.x = w.c.x; m.y = w.c.y;
+    // Money that falls in the river is fished out on the near side.
+    if (st === St.sunk || this.world.wet(m.x, m.y)) { let b = 1e9, bx = m.x, by = m.y; for (let y = 8; y < 124; y += 3) for (let x = 8; x < 214; x += 3) if (this.nav.isRoad(x, y)) { const d = Math.hypot(x - w.c.x, y - w.c.y) + (x > 150 ? 9 : 0); if (d < b) { b = d; bx = x; by = y; } } m.x = bx; m.y = by; }
+  }
+  private smash(w: Who, dx: number, dy: number, pw: number, side: number) { const c = w.c; c.vx += dx * pw; c.vy += dy * pw; c.w = side * (2.5 + pw * .22); c.vz = 5 + pw * .42; w.rv = side * (pw > 12 ? 10 : 3); }
+  private crash(w: Who, p: Who, nx: number, ny: number, v: number) {
+    const c = w.c, q = p.c, side = Math.sign(-c.vx * ny + c.vy * nx) || 1; this.ev('crash', (c.x + q.x) / 2, (c.y + q.y) / 2, w.i, p.i, clamp(v / 28, .5, 1.4)); this.stop(w, St.wreck); this.stop(p, St.wreck); c.vx *= .4; c.vy *= .4; this.smash(w, -nx, -ny, v * .1, -side); this.smash(p, nx, ny, v * .72, side);
+    // One good ram opens the whole road.
+    if (p.post) { for (const o of this.cops) if (o !== p && o.post === p.post && !o.st) { const ex = o.c.x - q.x, ey = o.c.y - q.y, d = Math.hypot(ex, ey) || 1; this.stop(o, St.wreck); this.smash(o, nx * .8 + ex / d * .6, ny * .8 + ey / d * .6, v * .5, -side); } this.ev('open', q.x, q.y, w.i, p.i); }
+  }
+  /** Two cars touching: pushes them apart and says how fast they met. `ma` and `mb` are how easily each one moves. */
+  private touch(a: Car, b: Car, ma: number, mb: number): { v: number; nx: number; ny: number } | null {
+    const dx = b.x - a.x, dy = b.y - a.y; if (dx * dx + dy * dy > 49 || Math.abs(a.z - b.z) > 2.2) return null; let best = 1e9, A: Pt = [0, 0], B: Pt = [0, 0]; const O = [HL - HW, 0, HW - HL];
+    for (const i of O) for (const j of O) { const p: Pt = [Math.cos(a.a) * i, Math.sin(a.a) * i], q: Pt = [Math.cos(b.a) * j, Math.sin(b.a) * j], d = Math.hypot(dx + q[0] - p[0], dy + q[1] - p[1]); if (d < best) { best = d; A = p; B = q; } } if (best >= HW * 2) return null;
+    let nx = dx + B[0] - A[0], ny = dy + B[1] - A[1]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; const lap = HW * 2 - best, m = ma + mb || 1, ra: Pt = [A[0] + nx * HW, A[1] + ny * HW], rb: Pt = [B[0] - nx * HW, B[1] - ny * HW];
+    const v = (a.vx - a.w * ra[1] - b.vx + b.w * rb[1]) * nx + (a.vy + a.w * ra[0] - b.vy - b.w * rb[0]) * ny; if (ma + mb > 0) { a.x -= nx * lap * ma / m; a.y -= ny * lap * ma / m; b.x += nx * lap * mb / m; b.y += ny * lap * mb / m; }
+    if (v > 0 && ma + mb > 0) { const ca = ra[0] * ny - ra[1] * nx, cb = rb[0] * ny - rb[1] * nx, j = v * 1.25 / (ma * (1 + ca * ca / 6) + mb * (1 + cb * cb / 6)); a.vx -= nx * j * ma; a.vy -= ny * j * ma; a.w -= ca * j * ma / 6; b.vx += nx * j * mb; b.vy += ny * j * mb; b.w += cb * j * mb / 6; } return { v, nx, ny };
+  }
+
+  step(input: Input) {
+    this.t = ++this.n * DT; const { cars, cops, world: W } = this, [ex, ey, er] = this.town.boat;
+    for (const w of cars) {
+      const c = w.c;
+      if (w.st === St.wreck) { this.tumble(w); continue; }
+      if (w.st === St.sunk) { c.vx *= .9; c.vy *= .9; c.w *= .92; c.a += c.w * DT; c.x += c.vx * DT; c.y += c.vy * DT; c.z = mix(c.z, -.9, .07); c.gasNow = 0; continue; }
+      if (w.st) { c.vx *= .93; c.vy *= .93; if (W.at(c.x + c.vx * DT, c.y + c.vy * DT) < HW + .2 && W.at(c.x + c.vx * DT, c.y + c.vy * DT) < W.at(c.x, c.y)) c.vx = c.vy = 0; c.x += c.vx * DT; c.y += c.vy * DT; c.gasNow = 0; c.braking = true; continue; }
+      if (w.tape && !w.auto) {
+        const q = w.tape[this.n]; if (q) { Object.assign(c, { x: q.x, y: q.y, a: q.a, z: q.z, vx: q.vx, vy: q.vy, w: q.w, roll: q.roll, pitch: q.pitch, wheel: q.wheel, sl: q.sl, airT: q.air, braking: q.brake, gasNow: q.gas }); }
+        else { w.auto = true; c.vz = 0; const s = Math.max(12, speed(c)); c.vx = Math.cos(c.a) * s; c.vy = Math.sin(c.a) * s; c.st = c.w = c.sl = 0; this.ev('through', c.x, c.y, w.i); }
+      }
+      if (w.auto) drive(c, this.home(c), { ...COP, top: w.bag ? 32 : 34 }, W, this.hits); else if (!w.tape) drive(c, input, this.tune(w), W, this.hits); this.heard(w);
+      if (c.z < .3 && W.wet(c.x, c.y)) { this.ev('sunk', c.x, c.y, w.i); this.stop(w, St.sunk); continue; }
+      const m = this.money; if (!w.bag && m.on < 0 && Math.hypot(c.x - m.x, c.y - m.y) < 5.4) { w.bag = true; m.on = w.i; this.ev('pick', m.x, m.y, w.i); } if (w.bag) { m.x = c.x; m.y = c.y; }
+      if (Math.hypot(c.x - ex, c.y - ey) < er) { this.stop(w, St.away); this.ev(w.bag ? 'win' : 'away', c.x, c.y, w.i); if (w.bag) this.won = true; }
+    }
+    for (const p of cops) {
+      const q = p.c; if (p.st) { this.tumble(p); continue; } if (p.post) continue;
+      if (this.t > p.wait) {
+        let b: Who | null = null, bd = 1e9; for (const w of cars) if (!w.st) { const d = this.nav.dist(q.x, q.y, w.c.x, w.c.y) - (p.goal === w.i ? 5 : 0); if (d < bd) { bd = d; b = w; } } p.goal = b ? b.i : -1; p.on = true;
+        if (b) { const L = Math.min(.6, Math.hypot(b.c.x - q.x, b.c.y - q.y) / 45); drive(q, this.pilot(q, b.c.x + b.c.vx * L, b.c.y + b.c.vy * L), COP, W, this.hits); this.heard(p); } else drive(q, { steer: 0, gas: 0, brake: speed(q) > 2 ? 1 : 0, slide: false }, COP, W, this.hits);
+        if (q.z < .3 && W.wet(q.x, q.y)) this.stop(p, St.wreck);
+      }
+    }
+    // ---- crew against police
+    for (const w of cars) { if (w.st) continue; const c = w.c; let held = 0; for (const p of cops) {
+      if (p.st) continue; const q = p.c, d = Math.hypot(q.x - c.x, q.y - c.y); if (d > 9) continue; const own = w.tape && !w.auto ? 0 : 1, sp = speed(c), hit = this.touch(c, q, own, p.post ? 0 : 1);
+      if (hit) { const nose = Math.abs(wrap(Math.atan2(hit.ny, hit.nx) - c.a)) < .85; if (p.post ? sp > 11 && hit.v > 5 : nose && hit.v > 14) { this.crash(w, p, hit.nx, hit.ny, Math.max(hit.v, 14)); break; } if (hit.v > 3) this.noises.push({ x: (c.x + q.x) / 2, y: (c.y + q.y) / 2, pw: clamp(hit.v / 24, .1, 1), kind: 'tin', t: this.t, who: w.i }); }
+      if (d < 5.6 && Math.abs(q.z - c.z) < 2) held = Math.max(held, p.post ? 1.3 : mix(2.3, .7, smooth(8, 27, sp)));
+    }
+      if (w.st) continue; w.bust = held ? w.bust + held * DT : Math.max(0, w.bust - DT * .7); if (w.bust > 1) { this.ev('caught', c.x, c.y, w.i); this.stop(w, St.caught); }
+    }
+    // ---- crew among themselves, police among themselves, and everybody against wrecks
+    const all = [...cars, ...cops]; for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j]; if ((!a.cop && b.cop && !a.st && !b.st) || a.st === St.away || b.st === St.away || a.st === St.sunk || b.st === St.sunk) continue; if ((a.st === St.wreck && this.t - a.stT < .3) || (b.st === St.wreck && this.t - b.stT < .3)) { if (a.st && b.st) continue; }
+      const free = (w: Who) => w.st === St.wreck ? 1 : w.post || (w.tape && !w.auto && !w.st) ? 0 : w.cop && this.t <= w.wait ? 0 : 1; let ma = free(a), mb = free(b); if (a.st === St.wreck && !b.st && mb) { ma = 1; mb = .25; } else if (b.st === St.wreck && !a.st && ma) { mb = 1; ma = .25; }
+      const h = this.touch(a.c, b.c, ma, mb); if (h && h.v > 6 && a.cop && b.cop) { const f = a.st ? a : b.st ? b : null, o = f === a ? b : a; if (f && !o.st && this.t - f.stT < 1 && h.v > 9) { this.ev('crash', (a.c.x + b.c.x) / 2, (a.c.y + b.c.y) / 2, -1, o.i, .7); this.stop(o, St.wreck); this.smash(o, f === a ? h.nx : -h.nx, f === a ? h.ny : -h.ny, h.v * .6, 1); } }
+      if (h && h.v > 5) this.noises.push({ x: (a.c.x + b.c.x) / 2, y: (a.c.y + b.c.y) / 2, pw: clamp(h.v / 26, .1, 1), kind: 'tin', t: this.t, who: a.cop ? CREW + a.i : a.i });
+    }
+    for (const w of all) { w.c.x = clamp(w.c.x, HW, this.town.w - HW); w.c.y = clamp(w.c.y, HW, this.town.h - HW); }
+    this.toys.step([...cars, ...cops].filter(w => speed(w.c) > .3).map(w => w.c), this.hits); this.heard(this.cars[this.me]); this.record();
+  }
+  /** The run just driven, as the next car will see it. */
+  tape(): Snap[] { const o: Snap[] = []; for (const f of this.frames) { if (f.cars[this.me].st) break; o.push(f.cars[this.me]); } return o; }
+  /** Is there anything left to wait for? */
+  get alive() { return !this.won && this.t < LEN && (!this.player.st || (this.t < this.player.stT + 11 && this.cars.some(w => w.bag && !w.st))); }
+}

@@ -23,7 +23,10 @@ The owner has thirteen earlier browser games and calls them "fine, not great". T
 - Police are simulated anew in every run. They react to the new car, so earlier runs can end differently.
 - 15 seconds, five cars, a clock everyone shares.
 
-They were tried in a first sketch (now only in the git history) and again in `styles/sim.ts`.
+- The clock waits until the player touches the controls.
+- The money is split between the cars used, so fewer cars means a bigger share.
+
+The real rules are in `src/core/job.ts`.
 
 ## Around it (a proposal, not decided)
 
@@ -50,8 +53,8 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 ## Steps
 
 1. Art style: done. The owner chose The plan, with light.
-2. Driving: one car, one street, until sliding around is fun. Ready to try; the owner picks handling and camera.
-3. One complete job at final quality.
+2. Driving: done. The owner chose Loose handling. Camera over the table and gas by itself are the defaults.
+3. One complete job at final quality: in progress, first version live on flwe.nl/decoy/ since 31 December 2026 at the owner's request.
 4. The full game, after a plan.
 
 ## Learned while making the driving
@@ -72,6 +75,13 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 - Small lights go into one light map of the table that every material reads (`styles/looks/tablelight.ts`), and things that never move share one shadow caster. Do not add real lights per car.
 - There are three kinds of light to choose from (key L): Lights out, Neon sign, Swinging lamp. They could become different nights or different jobs.
 
+## Learned while making the first job
+
+- Every way across the river must be blocked. With the jump open, one car did the job alone and there was no trick.
+- When a car drives on by itself it must take the jump it was lined up for. That is the best moment in town.
+- The music is exactly as long as a job, 15 seconds. Every car brings an instrument and takes it along when it is stopped.
+- Film shots last whole beats, so every cut falls on the music.
+
 ## Open
 
-Handling (Loose, Planted or Wild), camera (over the table, leaning along, or behind the car), gas by itself or not, title, setting and city, the shape of a whole playthrough, music.
+Title, setting and city, the shape of a whole playthrough, music.

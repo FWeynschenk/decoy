@@ -8,7 +8,7 @@
     "build": "vite build",
     "styles": "STYLES=1 vite",
     "check": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings test/drive.test.ts && node --experimental-strip-types --no-warnings test/styles.test.ts"
+    "test": "node --experimental-strip-types --no-warnings test/job.test.ts && node --experimental-strip-types --no-warnings test/styles.test.ts"
   },
   "dependencies": {
     "three": "^0.188.0"

@@ -52,11 +52,11 @@ export function paint(g: THREE.BufferGeometry, colors: Record<number, THREE.Colo
 }
 
 export class CarRig {
-  root = new THREE.Group(); tilt = new THREE.Group(); wheels: THREE.Mesh[] = []; kind: Kind; spin = 0;
+  root = new THREE.Group(); tilt = new THREE.Group(); /** Places only: all wheels of all cars are drawn in one go. */ wheels: THREE.Object3D[] = []; kind: Kind; spin = 0;
   constructor(kind: Kind, colors: Record<number, THREE.ColorRepresentation>, mat: THREE.Material, size = 1.42) {
-    this.kind = kind; const body = new THREE.Mesh(paint(carBody(kind, .62), colors), mat), w = wheelInfo(kind), wg = paint(wheelGeo(), colors); this.tilt.add(body);
-    for (const [x, z] of [[w[0], 1], [w[0], -1], [w[1], 1], [w[1], -1]]) { const m = new THREE.Mesh(wg, mat); m.scale.set(w[2], w[2], .42); m.position.set(x, w[2], z * .93); this.wheels.push(m); this.root.add(m); }
-    this.root.add(this.tilt); this.root.scale.setScalar(size); for (const m of [body, ...this.wheels]) m.castShadow = m.receiveShadow = true;
+    this.kind = kind; const body = new THREE.Mesh(paint(carBody(kind, .62), colors), mat), w = wheelInfo(kind); this.tilt.add(body);
+    for (const [x, z] of [[w[0], 1], [w[0], -1], [w[1], 1], [w[1], -1]]) { const m = new THREE.Object3D(); m.scale.set(w[2], w[2], .42); m.position.set(x, w[2], z * .93); this.wheels.push(m); this.root.add(m); }
+    this.root.add(this.tilt); this.root.scale.setScalar(size); body.castShadow = body.receiveShadow = true;
   }
   /** nose: slope of the road under the car; roll and pitch are the body leaning on its springs. */
   set(x: number, y: number, z: number, a: number, nose: number, roll: number, pitch: number, wheel: number, sp: number, squash: number, dt: number) {
