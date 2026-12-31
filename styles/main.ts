@@ -8,7 +8,7 @@ import { looks } from './looks/index.ts';
 // Some viewers run this before the page exists, or without it.
 if (!document.getElementById('view') && document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
 const part = (tag: string, id: string) => { let e = document.getElementById(id); if (!e) { e = document.createElement(tag); e.id = id; document.body.append(e); } return e; };
-const canvas = part('canvas', 'view') as HTMLCanvasElement, hudRoot = part('div', 'hud'), bar = part('nav', 'bar'), fpsBox = part('div', 'fps');
+const canvas = part('canvas', 'view') as HTMLCanvasElement, hudRoot = part('div', 'hud'), bar = part('nav', 'bar'), moodBar = part('nav', 'moods'), fpsBox = part('div', 'fps');
 const q = new URLSearchParams(location.search), CAP = q.has('cap');
 const renderer = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance', preserveDrawingBuffer: CAP }); } catch (e) {
   hudRoot.innerHTML = '<p style="position:absolute;inset:0;margin:auto;height:5em;padding:0 2em;text-align:center;color:#fff;font:18px/1.5 system-ui">This window cannot draw 3D (WebGL 2 is off).<br>Download the file and open it in Chrome, Edge or Firefox.</p>'; throw e; } })();
@@ -29,8 +29,9 @@ const TELL: [string, string][] = [['Car 1', 'You have the money. Get it to the b
 function start(k: number) { me = k; if (k === 0) tapes = []; sim = new Sim(cur.look.town, cur.field, tapes, me); phase = 'intro'; pT = acc = slow = 0; [msg, sub] = TELL[k]; focusCar = me; filmSim = null; cur.look.reset(view(0, true)); }
 function use(i: number, m: typeof mode = mode) {
   const look = looks[i]; if (cur) cur.look.leave(renderer); hudRoot.innerHTML = ''; hudRoot.className = look.id; let s = sets.get(look.id); if (!s) { const field = new Field(look.town); s = { look, field, crew: runCrew(look.town, field) }; sets.set(look.id, s); }
-  cur = s; size(); look.enter(renderer, hudRoot); mode = m; tapes = []; start(0); buttons.forEach((b, j) => b.classList.toggle('on', i === j));
+  cur = s; size(); look.enter(renderer, hudRoot); mode = m; tapes = []; start(0); buttons.forEach((b, j) => b.classList.toggle('on', i === j)); showMoods();
 }
+function showMoods() { const l = cur.look; moodBar.innerHTML = ''; moodBar.style.display = l.moods && !CAP ? '' : 'none'; if (l.moods) el('span', '', moodBar, 'Light <b>L</b>'); l.moods?.forEach((n, i) => { const b = el('button', i === l.mood ? 'on' : '', moodBar, n) as HTMLButtonElement; b.onclick = () => { l.mood = i; showMoods(); }; }); }
 function film() { const c = cur.crew[cur.crew.length - 1]; sim = filmSim ?? (sim.won && phase !== 'intro' ? sim : c); if (!sim.won) sim = c; filmSim = sim; me = sim.me; shots = cutFilm(sim); phase = 'film'; pT = ft = 0; msg = sub = ''; cur.look.reset(view(0, true)); }
 function endRun() { phase = 'end'; pT = 0; const p = sim.player; if (sim.won) { msg = 'Away'; sub = 'Now watch all of it at once.'; } else if (me + 1 >= CREW) { msg = 'Nobody left'; sub = 'New crew, same bank.'; } else { msg = p.st === 1 ? 'Wrecked' : p.st === 2 ? 'Caught' : 'Time'; sub = 'That run stays.'; } }
 const driver = () => mode === 'demo' ? demo(cur.look.town) : null; let bot = null as ReturnType<typeof driver>;
@@ -57,7 +58,7 @@ function play() { mode = 'play'; tapes = []; start(0); held0 = real; }
 // ---------- page ----------
 const buttons = looks.map((l, i) => { const b = el('button', '', bar, `<b>${i + 1}</b>${l.name}`) as HTMLButtonElement; b.onclick = () => { use(i, 'demo'); b.blur(); }; return b; }); el('i', '', bar);
 const bDrive = el('button', 'go', bar, 'Drive') as HTMLButtonElement; bDrive.onclick = () => { play(); bDrive.blur(); }; const bDemo = el('button', '', bar, 'Watch the trick') as HTMLButtonElement; bDemo.onclick = () => { mode = 'demo'; start(0); bDemo.blur(); }; const bFilm = el('button', '', bar, 'The film') as HTMLButtonElement; bFilm.onclick = () => { film(); bFilm.blur(); };
-addEventListener('keydown', e => { if (e.repeat) { if (KEY.slide.includes(e.code)) e.preventDefault(); return; } if (/^Digit[1-9]$/.test(e.code) && looks[+e.code[5] - 1]) return use(+e.code[5] - 1, 'demo'); if (e.code === 'KeyF') return film(); if (e.code === 'Escape') { mode = 'demo'; return start(0); } if (e.code === 'KeyP') { fpsBox.style.display = fpsBox.style.display === 'block' ? 'none' : 'block'; return; } if (e.code === 'KeyR' && mode === 'play') return start(0); keys.add(e.code); if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); });
+addEventListener('keydown', e => { if (e.repeat) { if (KEY.slide.includes(e.code)) e.preventDefault(); return; } if (/^Digit[1-9]$/.test(e.code) && looks[+e.code[5] - 1]) return use(+e.code[5] - 1, 'demo'); if (e.code === 'KeyF') return film(); if (e.code === 'KeyL' && cur.look.moods) { cur.look.mood = ((cur.look.mood ?? 0) + 1) % cur.look.moods.length; bar.classList.remove('quiet'); moodBar.classList.remove('quiet'); held0 = real; return showMoods(); } if (e.code === 'Escape') { mode = 'demo'; return start(0); } if (e.code === 'KeyP') { fpsBox.style.display = fpsBox.style.display === 'block' ? 'none' : 'block'; return; } if (e.code === 'KeyR' && mode === 'play') return start(0); keys.add(e.code); if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 let scale = +(q.get('q') ?? 1), W = 0, H = 0; function size() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5) * scale); renderer.setSize(W, H, false); } addEventListener('resize', size);
 let last = 0, busy: number[] = [], hist: number[] = [], still = 0;
@@ -66,9 +67,9 @@ function loop(now: number) {
   requestAnimationFrame(loop); const gap = now - last; last = now; const dt = Math.min(.05, gap / 1000); if (dt <= 0) return; const t0 = performance.now(); tick(dt); draw(dt); busy.push(performance.now() - t0); hist.push(gap);
   if (hist.length >= 90) { const avg = hist.reduce((a, b) => a + b) / hist.length; fpsBox.textContent = `${(1000 / avg).toFixed(0)} fps   ${(busy.reduce((a, b) => a + b) / busy.length).toFixed(1)} ms script\n${renderer.info.render.calls} draw calls, ${(renderer.info.render.triangles / 1000).toFixed(0)}k triangles\n${canvas.width} x ${canvas.height}`; if (avg > 19.5 && scale > .55 && !q.has('q') && document.hasFocus()) { if (++still > 1) { scale *= .85; size(); still = 0; } } else still = 0; hist = []; busy = []; }
 }
-addEventListener('mousemove', () => { bar.classList.remove('quiet'); held0 = real; }); setInterval(() => bar.classList.toggle('quiet', mode === 'play' && real - held0 > 2.5), 400);
+addEventListener('mousemove', () => { bar.classList.remove('quiet'); moodBar.classList.remove('quiet'); held0 = real; }); setInterval(() => { for (const b of [bar, moodBar]) b.classList.toggle('quiet', mode === 'play' && real - held0 > 2.5); }, 400);
 await Promise.all(['900 40px "Anybody Variable"', '400 40px Monoton', '400 40px "Caveat Brush"', '400 40px "Special Elite"', '400 40px Shrikhand'].map(f => document.fonts.load(f, 'DECOY 123').catch(() => [])));
-const at = Math.max(0, looks.findIndex(l => l.id === (q.get('look') ?? location.hash.slice(1)))); use(at);
+const want = looks.findIndex(l => l.id === (q.get('look') ?? location.hash.slice(1))), at = want < 0 ? looks.findIndex(l => l.id === 'table') : want; if (q.has('mood')) looks[at].mood = +q.get('mood')!; use(at);
 if (CAP) { bar.style.display = 'none'; document.fonts.ready.then(() => { (window as any).cap = {
   /** Test hook: run the flow without a clock and draw one picture at the end. */
   go(n: number, step = 1 / 60) { for (let i = 0; i < n; i++) { tick(step); draw(step, i < n - 1); } return { phase, me, t: sim.t, pT, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },

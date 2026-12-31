@@ -13,7 +13,7 @@ export interface View {
   phase: 'intro' | 'run' | 'end' | 'rewind' | 'film' | 'still'; pT: number; real: number; t: number; dt: number;
   f: Frame; sim: Sim; town: Town; me: number; demo: boolean; focus: { x: number; y: number; a: number; sp: number; car: number }; shot: Shot | null; shotT: number; msg: string; sub: string; tapes: Snap[][]; /** update only, do not render */ skip: boolean;
 }
-export interface Look { id: string; name: string; town: Town; enter(r: THREE.WebGLRenderer, hud: HTMLElement): void; reset(v: View): void; draw(r: THREE.WebGLRenderer, v: View, w: number, h: number): void; leave(r: THREE.WebGLRenderer): void }
+export interface Look { id: string; name: string; town: Town; /** Kinds of light to choose from, if the look has them. */ moods?: string[]; mood?: number; enter(r: THREE.WebGLRenderer, hud: HTMLElement): void; reset(v: View): void; draw(r: THREE.WebGLRenderer, v: View, w: number, h: number): void; leave(r: THREE.WebGLRenderer): void }
 
 export function sample(frames: Frame[], t: number): Frame {
   const k = cl(t * 60, 0, frames.length - 1), i = Math.floor(k), u = k - i, a = frames[i], b = frames[Math.min(i + 1, frames.length - 1)]; if (u < .001) return a;

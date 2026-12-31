@@ -13,4 +13,4 @@ Working title. Now at step 1: choosing the art style.
 - `styles/`: four art styles, each a playable scene with its own town, camera and film
 - `sketch/`: the first sketch. Throwaway, goes when nothing needs it any more
 
-Keys: A D or arrows steer, Space slides, S brakes, 1 to 4 switch style, F shows the film, R restarts, P shows the frame rate, Esc goes back to the demo. A gamepad works too.
+Keys: A D or arrows steer, Space slides, S brakes, 1 to 4 switch style, L changes the light in The plan, F shows the film, R restarts, P shows the frame rate, Esc goes back to the demo. A gamepad works too.

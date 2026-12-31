@@ -6,6 +6,8 @@
 #bar.quiet { opacity: .0 } #bar:hover { opacity: 1 }
 #bar button { all: unset; cursor: pointer; padding: 10px 14px; border-radius: 6px; color: #b9b9b4 } #bar button b { font-weight: 800; margin-right: 6px; color: #77777a } #bar button:hover { color: #fff } #bar button.on { background: #f4f4f0; color: #101014 } #bar button.on b { color: #8a8a86 } #bar button:focus-visible { outline: 2px solid #fff }
 #bar i { width: 1px; background: #3a3a40; margin: 6px 6px } #bar .go { color: #fff; font-weight: 700 }
+#moods { position: fixed; right: 14px; top: 14px; display: flex; align-items: center; gap: 2px; background: #101014cc; color: #b9b9b4; font: 500 12px/1 'Anybody Variable', system-ui, sans-serif; border-radius: 9px; padding: 3px; white-space: nowrap; z-index: 9; transition: opacity .3s } #moods.quiet { opacity: 0 } #moods:hover { opacity: 1 }
+#moods span { padding: 0 8px 0 11px; color: #77777a } #moods span b { color: #b9b9b4; margin-left: 4px } #moods button { all: unset; cursor: pointer; padding: 8px 11px; border-radius: 6px } #moods button:hover { color: #fff } #moods button.on { background: #ffcf7a; color: #1c1206 } #moods button:focus-visible { outline: 2px solid #fff }
 #fps { position: fixed; right: 12px; bottom: 66px; pointer-events: none; font: 12px/1.4 ui-monospace, monospace; color: #fff; background: #101014; padding: 6px 9px; border-radius: 6px; display: none; white-space: pre; z-index: 9 }
-@media (max-width: 860px) { #bar { font-size: 11px; bottom: 6px } #bar button { padding: 8px 7px } #bar i { margin: 5px 2px } #bar button b { margin-right: 3px } }
+@media (max-width: 860px) { #moods { font-size: 10px } #moods button { padding: 6px 7px } #bar { font-size: 11px; bottom: 6px } #bar button { padding: 8px 7px } #bar i { margin: 5px 2px } #bar button b { margin-right: 3px } }
 @media (max-width: 600px) { #bar { font-size: 9px } #bar button { padding: 7px 4px } #bar button b { display: none } }

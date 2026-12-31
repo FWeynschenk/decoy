@@ -47,7 +47,7 @@ The sketch borrows 1960s cut-paper film titles. That is a first idea and not a d
 
 ## Steps
 
-1. Art style: four playable styles on one page (`styles/`). Waiting for the owner's choice.
+1. Art style: four playable styles on one page (`styles/`). The owner wants to go on with **The plan** (toy cars on the crook's table), with real light. Not final until they have played the lit version.
 2. Driving: one car, one street, until sliding around is fun.
 3. One complete job at final quality.
 4. The full game, after a plan.
@@ -59,6 +59,9 @@ The sketch borrows 1960s cut-paper film titles. That is a first idea and not a d
 - The road each car has driven should stay visible, and so should the road an earlier car is about to drive. That is what lets you plan.
 - A low camera behind the car looks best and hides the town, so it needs a map. A high slanted camera shows two to three crossings and needs none.
 - Police cars must differ from the crew in more than colour, because every crew car already has its own.
+- Light in The plan tells the story. The lamp is on while the crew plans and goes out when the clock starts; then headlights, police beacons and fires light the table. A crash strikes a match. When the job works, the lamp comes back on.
+- Small lights go into one light map of the table that every material reads (`styles/looks/tablelight.ts`), and things that never move share one shadow caster. Do not add real lights per car.
+- There are three kinds of light to choose from (key L): Lights out, Neon sign, Swinging lamp. They could become different nights or different jobs.
 
 ## Open
 
