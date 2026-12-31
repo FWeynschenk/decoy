@@ -67,8 +67,8 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 
 1. Art style: done. The owner chose The plan, with light.
 2. Driving: done. The owner chose Loose handling. Camera over the table and gas by itself are the defaults.
-3. One complete job at final quality: done, live on flwe.nl/decoy/ at the owner's request. Newer work stays on its own branch until the owner says it can go live.
-4. The full game: plan approved. The first three nights are built and wait for the owner to play them.
+3. One complete job at final quality: done.
+4. The full game: plan approved. The first three nights are built and live on flwe.nl/decoy/ since 31 December 2026, at the owner's request. Newer work stays on its own branch until the owner says it can go live.
 
 ## Learned while making the driving
 

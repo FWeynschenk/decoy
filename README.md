@@ -2,7 +2,7 @@
 
 One bank, one boat, 15 seconds, five getaway cars. You drive all of them, one after another, and every run you have already driven happens again around you.
 
-Working title. Three nights of the week can be played: five jobs on three tables, 24 matches, six drivers and four tricks. The first job alone is live at https://flwe.nl/decoy/
+Working title. Three nights of the week can be played: five jobs on three tables, 24 matches, six drivers and four tricks. Early version, live at https://flwe.nl/decoy/
 
     npm install
     npm run dev      # play
