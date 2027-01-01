@@ -113,7 +113,7 @@ export class Stage {
   /** Moves the camera towards a view. `rate` is how fast; a very high one jumps. */
   private go(x: number, y: number, d: number, el: number, az: number, fov: number, rate: number, dt: number) { const c = this.C; c.x = damp(c.x, x, rate, dt); c.y = damp(c.y, y, rate, dt); c.d = damp(c.d, d, rate * .7, dt); c.el = damp(c.el, el, rate * .8, dt); c.fov = damp(c.fov, fov, rate * .8, dt); c.az = wrap(c.az + wrap(az - c.az) * (1 - Math.exp(-rate * .9 * dt))); }
   /** Over the table, a little behind the action. */
-  over(s: Snap, dt: number, rate = 5, close = 0): Eye { const sp = Math.hypot(s.vx, s.vy), q = smooth(5, 29, sp), st = this.world.town; this.go(clamp(s.x + s.vx * .47, 25, st.w - 20), clamp(s.y + s.vy * .4, 17, st.h - 17), mix(60 + q * 16, 34, close), mix(.88, .7, close), -.12, 33 + q * 3, rate, dt); return this.eye(s, 1.5, s.z); }
+  over(s: Snap, dt: number, rate = 5, close = 0): Eye { const sp = Math.hypot(s.vx, s.vy), q = smooth(5, 33, sp), st = this.world.town; this.go(clamp(s.x + s.vx * .47, 25, st.w - 20), clamp(s.y + s.vy * .4, 17, st.h - 17), mix(60 + q * 16, 34, close), mix(.88, .7, close), -.12, 33 + q * 3, rate, dt); return this.eye(s, 1.5, s.z); }
   /** The whole plan at once. */
   /** `room`: how much of the width the table gets; the rest is for a sheet of paper. */
   whole(dt: number, rate = 3, flat = 0, room = 1): Eye { const wide = clamp(1.78 * innerHeight / innerWidth, 1, 1.9) / mix(1, room, .9); this.go(112 + (1 - room) * 175, 62 + 3 * (1 - flat), 258 * wide, mix(1.05, 1.5, flat), -.1 * (1 - flat), 30, rate, dt); return this.eye(null, .8); }

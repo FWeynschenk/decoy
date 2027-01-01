@@ -89,9 +89,10 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 - The owner played the whole week and found corners hard, too much spin, and the cars a little too fast. The first handling needed 23 units to turn in streets 14 wide, and a slide went on for as long as you steered. Now:
   - Steering sets the path of the car, not its spin. A full turn eases off the gas by itself.
   - The tail only comes out while the slide button is down, and lines up again by itself when you let go.
-  - A slide turns as tightly as steering alone, but at a higher speed (27 against 19), so it stays worth doing.
+  - A slide turns as tightly as steering alone, but at a higher speed (31 against 25), so it stays worth doing.
   - Walls push the car along instead of spinning it. A wreck in the way is shoved aside.
-  - Top speed is about 12% lower, for the police too, and the jumps hang longer so they still clear the river.
+  - Top speed went down by about 12%, and that was too slow: in town the cars lost 15%, mostly in the corners and after them. Since 1 January 2027 they pull away in 0.8 seconds instead of 1.25, take corners at 23 to 25 instead of 18 to 20, and are 18% quicker through town. The police went up with them. Corners by steering alone are as tight as before.
+- The engine was grating: the gas is down nearly all the time, so it was always at its loudest and sharpest. Now it is lower and warmer, and it steps back at a steady speed. Judge engine sounds over a real drive, not at one speed.
 - `RIDE` in `src/week.ts` goes up whenever the cars drive differently. A job that was begun before then starts again and gets its matches back.
 - With gas by itself, a car that hits a corner must free itself. It turns on the spot to the open side after 0.2 seconds; before that it could stand still for eleven.
 - Loose things on the table make driving without a goal worth it: dominoes, sugar, beans, a ruler to jump.
@@ -108,7 +109,7 @@ The owner wanted more control between the action: to see the map before taking c
 ## Outside the week
 
 - **Doing better:** after a win the paper offers the same job again with one car fewer. In the week that puts the night and its money back; the matches stay burned.
-- **Single jobs:** every job from a night the player has reached, with all drivers and tricks and endless matches. Three stamps each: for winning, for one car more than the smallest crew known, and for the smallest crew known (`FEW` in `src/week.ts`). `test/few.test.ts` proves that every third stamp can be earned.
+- **Single jobs:** every job from a night the player has reached, with all drivers and tricks and endless matches. Three stamps each: for winning, and two more for small crews (`FEW` in `src/week.ts`). `test/few.test.ts` proves that every third stamp can be earned.
 - **Job of the day:** the same job and the same five drivers for everybody on that date, all tricks, 12 matches. The result can be copied as text. No server and no ranking.
 - **The film as a video:** the film plays once more and is recorded with its sound, black bars and the name (`src/video.ts`). MP4 where the browser can, otherwise WebM.
 - **Settings:** sound and music apart, own keys, numbers over the cars for players who cannot tell the colours apart.

@@ -10,7 +10,7 @@ const SUB = 2, H = DT / SUB;
 /** Half the length and width of a car, and where its axles are. */
 export const HL = 3.4, HW = 1.45, AXLE = 2.05;
 /** Light enough that a jump at these speeds clears the river, with a moment in the air to enjoy it. */
-const G = 26;
+const G = 33;
 
 export interface Input { /** -1 left to 1 right */ steer: number; gas: number; brake: number; slide: boolean; /** the one thing this driver can do */ trick?: boolean }
 export const IDLE: Input = { steer: 0, gas: 0, brake: 0, slide: false };
@@ -20,9 +20,9 @@ export interface Tune {
   /** the speed it eases off to in a full turn */ corner: number; /** how far the tail hangs out in a slide, in radians */ angle: number; /** how fast the nose goes where it should */ snap: number; /** how fast the wheels turn */ hands: number; /** how much it steers away from walls by itself */ guide: number;
 }
 /** How the crew's cars drive. */
-export const LOOSE: Tune = { top: 30, gas: 25, brake: 52, grip: 64, turn: 2.1, corner: 18, angle: .5, snap: 11, hands: 10, guide: 1 };
+export const LOOSE: Tune = { top: 34.5, gas: 36, brake: 60, grip: 80, turn: 2.3, corner: 23, angle: .5, snap: 14, hands: 10, guide: 1 };
 /** The police: more hold and no show. */
-export const COP: Tune = { top: 26, gas: 22, brake: 60, grip: 66, turn: 2.5, corner: 17.5, angle: .4, snap: 12, hands: 11, guide: 0 };
+export const COP: Tune = { top: 30, gas: 29, brake: 66, grip: 82, turn: 2.7, corner: 21.5, angle: .4, snap: 12, hands: 11, guide: 0 };
 
 export interface Hit { x: number; y: number; /** 0 to about 1.5 */ pw: number; kind: string }
 export interface Car {
@@ -58,7 +58,7 @@ function sub(c: Car, i: Input, t: Tune, world: World, hits: Hit[]) {
     // ---- engine and brakes
     u = c.vx * fx + c.vy * fy; let push = 0; if (i.brake > 0) push = u > .6 ? -t.brake * i.brake : u > -11 ? -18 * i.brake : 0; else if (i.gas > 0) push = i.gas * (t.gas * Math.max(0, 1 - Math.pow(Math.max(0, sp) / t.top, 2.2)) + (sp < 12 ? 9 : 0)) ; else push = -clamp(u, -1, 1) * 5;
     // ---- easing off in a turn, less in a slide: that is what sliding is for
-    const fast = sp - mix(t.corner, t.top * .86, c.sl); if (full > .3 && fast > 0 && i.brake <= 0) { const e = smooth(.3, .95, full); push = mix(push, 0, e * clamp(fast / 3)) - e * Math.min(26, fast * 5); }
+    const fast = sp - mix(t.corner, t.top * .86, c.sl); if (full > .3 && fast > 0 && i.brake <= 0) { const e = smooth(.3, .95, full); push = mix(push, 0, e * clamp(fast / 3)) - e * Math.min(32, fast * 5); }
     if (i.slide && full < .2) push -= 9 * clamp(u / 10); c.gasNow = i.brake > 0 ? 0 : i.gas; c.vx += fx * push * H; c.vy += fy * push * H; if (sp > t.top) { const k = 1 - (sp / t.top - 1) * 2.4 * H; c.vx *= k; c.vy *= k; }
     c.pitchV += (-push * .02 - c.pitch * 210 - c.pitchV * 17) * H; c.rollV += (clamp(-path * sp * on * .13, -8, 8) - c.roll * 90 - c.rollV * 10) * H;
   } else { c.w *= Math.exp(-.5 * H); c.pitchV += (-c.pitch * 40 - c.pitchV * 5) * H; c.rollV += (-c.roll * 60 - c.rollV * 8) * H; }

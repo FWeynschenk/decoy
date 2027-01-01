@@ -8,7 +8,7 @@ import type { Nav } from './core/nav.ts';
 
 export const BOX = 40, CAR = 10, /** what a handful of matches costs, and how many are in it */ HANDFUL = { price: 20, n: 8 };
 /** Goes up when the cars drive differently. Runs saved before that would come out wrong, so their job starts again and its matches come back. */
-export const RIDE = 2;
+export const RIDE = 3;
 export interface Won { job: string; cars: number; t: number; kept: number; drives: number }
 export interface Week { v: 2; /** not a night of the week: one job by itself, or the job of the day */ kind?: 'one' | 'day'; day?: string; /** the handling its runs were driven with */ ride: number; night: number; matches: number; cash: number; tricks: TrickId[]; /** the job on the table, if one is chosen */ job: string | null; /** who sat in which car, also for cars that still have to drive */ crew: number[]; /** what the player did in each car that has driven */ tapes: string[]; drives: number; won: Won[]; over: '' | 'done' | 'empty' }
 export const newWeek = (): Week => ({ v: 2, ride: RIDE, night: 0, matches: BOX, cash: 0, tricks: [], job: null, crew: [], tapes: [], drives: 0, won: [], over: '' });
@@ -27,7 +27,7 @@ export function seat(w: Week, k: number) { const f = free(w, k); if (!f.includes
 export function swap(w: Week, k: number, by: number) { const f = free(w, k), i = f.indexOf(w.crew[k]); w.crew[k] = f[(i + by + f.length) % f.length]; }
 
 // ---------- jobs outside the week ----------
-/** The smallest crew that has been shown to win each job with every trick known (test/few.test.ts). It earns the third stamp. */
+/** The crew that earns the third stamp. Every job can be won with this few or fewer (test/few.test.ts). */
 export const FEW: Record<string, number> = { via: 1, cafe1: 1, bench1: 2, kitchen1: 1, felt1: 2, cafe2: 3, piano1: 1, bench2: 2, kitchen2: 2, felt2: 2, piano2: 2, desk: 2 };
 /** How many of its three stamps a job has earned with this many cars: one for winning, the others for small crews. */
 export const stamps = (job: string, cars: number) => Math.max(1, Math.min(3, FEW[job] + 3 - cars));
