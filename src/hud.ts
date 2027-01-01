@@ -9,16 +9,18 @@ import { HANDFUL, type Week } from './week.ts';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 /** Text with {keys} in it. */
 const keyed = (s: string) => esc(s).replace(/\{(.+?)\}/g, '<kbd>$1</kbd>');
+/** What a button is called on a gamepad. */
+const PAD: Record<string, string> = { Enter: 'A', R: 'Y', V: 'X', Tab: 'Back' };
 export const euro = (k: number) => k ? `€ ${k},000` : '€ 0';
-export interface Tag { id: string; at: [number, number, boolean]; text: string; kind: 'x' | 'do' | 'go' | 'who'; color?: string }
+export interface Tag { id: string; at: [number, number, boolean]; text: string; kind: 'x' | 'do' | 'go' | 'who' | 'cop' | 'me'; color?: string }
 export interface Button { text: string; key: string; run: () => void }
 const IDS = ['bars', 'panes', 'tags', 'crew', 'clock', 'call', 'note', 'keys', 'title', 'night', 'paper', 'corner', 'box', 'who', 'trick', 'wipe'];
 
 export class Hud {
-  root: HTMLElement; photos: string[] = []; private e: Record<string, HTMLElement> = {}; private chips: HTMLButtonElement[] = []; private tags = new Map<string, HTMLElement>(); private last: Record<string, string> = {}; private callT = 0;
-  constructor(root: HTMLElement, pick: (car: number) => void, swap: (by: number) => void) {
+  root: HTMLElement; /** the player holds a gamepad */ pad = false; photos: string[] = []; private e: Record<string, HTMLElement> = {}; private chips: HTMLButtonElement[] = []; private tags = new Map<string, HTMLElement>(); private last: Record<string, string> = {}; private callT = 0;
+  constructor(root: HTMLElement, pick: (car: number) => void, swap: (by: number) => void, press: (code: string) => void) {
     this.root = root; root.innerHTML = `<div id="bars"><i></i><i></i></div><div id="panes"></div><div id="tags"></div><div id="crew"></div><div id="clock"><div class="stick"><i class="ash"></i><i class="wood"></i><i class="head"></i><i class="flame"><b></b></i></div><span></span></div><div id="call"></div><div id="note"></div><div id="keys"></div><div id="trick"></div><div id="who"></div><div id="title"><h1 aria-label="Decoy">DECOY</h1><p>One bank. One boat. Fifteen seconds. Five cars.</p><nav></nav></div><div id="night"></div><div id="corner"></div><div id="box"></div><div id="paper"></div><div id="wipe"></div>`;
-    for (const id of IDS) this.e[id] = root.querySelector('#' + id)!; this.e.who.onclick = e => { const b = (e.target as HTMLElement).closest('button'); if (b) { b.blur(); swap(+b.dataset.by!); } };
+    for (const id of IDS) this.e[id] = root.querySelector('#' + id)!; this.e.who.onclick = e => { const b = (e.target as HTMLElement).closest('button'); if (b) { b.blur(); swap(+b.dataset.by!); } }; this.e.corner.onclick = e => { const b = (e.target as HTMLElement).closest('button'); if (b) { b.blur(); press(b.dataset.code!); } };
     for (let i = 0; i < CREW; i++) { const b = document.createElement('button'); b.innerHTML = `<b>${i + 1}</b><i></i>`; b.onclick = () => { pick(i); b.blur(); }; this.e.crew.append(b); this.chips.push(b); }
   }
   private put(id: string, html: string) { if (this.last[id] === html) return false; this.last[id] = html; this.e[id].innerHTML = html; return true; }
@@ -30,7 +32,8 @@ export class Hud {
   crew(me: number, ended: (string | null)[], hue: string[]) { this.chips.forEach((b, i) => { b.className = i === me ? 'now' : i < me ? 'done' : 'next'; b.disabled = i > me; b.title = i <= me ? `Drive car ${i + 1} again` : ''; const c = hue[i] ?? '#8a7f6c'; if (b.dataset.c !== c) { b.dataset.c = c; b.style.setProperty('--c', c); } const t = i < me ? ended[i] ?? '' : ''; if (b.dataset.t !== t) { b.dataset.t = t; b.querySelector('i')!.textContent = t; } }); }
   note(s: string, small = '') { const h = s ? `<p>${keyed(s)}</p>${small ? `<small>${keyed(small)}</small>` : ''}` : ''; if (h && this.put('note', h)) { this.e.note.classList.remove('in'); void this.e.note.offsetWidth; } this.e.note.classList.toggle('in', !!s); }
   keys(s: string) { if (s) this.put('keys', keyed(s)); this.e.keys.classList.toggle('in', !!s); }
-  corner(s: string) { this.put('corner', keyed(s)); }
+  /** What else can be done now. `live`: also with a click; not while driving, because there a click slides. */
+  corner(list: [string, string, string][], live: boolean) { this.put('corner', list.map(([key, text, code]) => `<button data-code="${code}"${live ? '' : ' class="still" tabindex="-1"'}><kbd>${key}</kbd>${esc(text)}</button>`).join('')); }
   call(s: string, color = '#f4e9cd', secs = 1.5) { const c = this.e.call; c.textContent = s; c.style.setProperty('--c', color); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); this.callT = secs; }
   hush() { this.callT = 0; this.e.call.classList.remove('in'); }
   tick(dt: number) { if (this.callT > 0 && (this.callT -= dt) <= 0) this.e.call.classList.remove('in'); }
@@ -46,7 +49,7 @@ export class Hud {
   title(list: Button[]) { const n = this.e.title.querySelector('nav')!; n.replaceChildren(...list.map(b => this.button(b))); }
   panes(hue: string[]) { this.put('panes', hue.length > 1 ? hue.map((c, i) => `<i style="--c:${c}"><b>${i + 1}</b></i>`).join('') : ''); }
   wipe(on: boolean) { this.e.wipe.classList.toggle('in', on); }
-  private button(b: Button) { const o = document.createElement('button'); o.innerHTML = `<kbd>${b.key}</kbd>${esc(b.text)}`; o.dataset.key = b.key; o.onclick = () => { o.blur(); b.run(); }; return o; }
+  private button(b: Button) { const o = document.createElement('button'); o.innerHTML = `<kbd>${this.pad ? PAD[b.key] ?? b.key : b.key}</kbd>${esc(b.text)}`; o.dataset.key = b.key; o.onclick = () => { o.blur(); b.run(); }; return o; }
   /** A sheet of paper with a heading, some text and buttons. */
   paper(html: string, buttons: Button[] = [], cls = '') { const p = this.e.paper; if (!html) { p.className = ''; p.inert = true; return; } p.inert = false; p.innerHTML = html; const d = document.createElement('div'); d.className = 'btns'; for (const b of buttons) d.append(this.button(b)); p.append(d); p.className = 'in ' + cls; }
   /** Between two nights: jobs to choose from, and what the money can buy. */
@@ -68,7 +71,7 @@ export class Hud {
   tag(list: Tag[]) {
     const W = innerWidth, H = innerHeight, seen = new Set<string>(); for (const t of list) {
       seen.add(t.id); let e = this.tags.get(t.id); if (!e) { e = document.createElement('div'); this.e.tags.append(e); this.tags.set(t.id, e); } const cls = `tag ${t.kind}`, h = `<b>${esc(t.text)}</b><i></i>`; if (e.dataset.h !== h + (t.color ?? '')) { e.dataset.h = h + (t.color ?? ''); e.innerHTML = h; if (t.color) e.style.setProperty('--c', t.color); }
-      let [x, y] = t.at; if (!t.at[2]) { x = 1 - x; y = 1.5; } const mx = 118 / W, off = x < mx || x > 1 - mx || y < .2 || y > .9; if (off && t.kind === 'who') { e.style.display = 'none'; continue; } const cx = clamp(x, mx, 1 - mx), cy = clamp(y, .2, this.root.dataset.mode === 'brief' ? cx < .36 ? .62 : .7 : .9); e.style.display = ''; const c = cls + (off ? ' off' : ''); if (e.className !== c) e.className = c; if (off) e.style.setProperty('--r', `${Math.atan2((y - cy) * H, (x - cx) * W)}rad`); e.style.transform = `translate(${(cx * W).toFixed(1)}px, ${(cy * H).toFixed(1)}px)`;
+      const all = this.root.dataset.mode === 'map' || this.root.dataset.mode === 'choose'; let [x, y] = t.at; if (all) { const gone = !t.at[2] || x < .02 || x > .98 || y < .05 || y > .97; e.style.display = gone ? 'none' : ''; const c = y < .14 && t.kind !== 'x' ? cls + ' under' : cls; if (e.className !== c) e.className = c; e.style.transform = `translate(${(x * W).toFixed(1)}px, ${(y * H).toFixed(1)}px)`; continue; } if (!t.at[2]) { x = 1 - x; y = 1.5; } const mx = 118 / W, off = x < mx || x > 1 - mx || y < .2 || y > .9; if (off && t.kind === 'who') { e.style.display = 'none'; continue; } const cx = clamp(x, mx, 1 - mx), cy = clamp(y, .2, this.root.dataset.mode === 'brief' ? cx < .36 ? .62 : .7 : .9); e.style.display = ''; const c = cls + (off ? ' off' : ''); if (e.className !== c) e.className = c; if (off) e.style.setProperty('--r', `${Math.atan2((y - cy) * H, (x - cx) * W)}rad`); e.style.transform = `translate(${(cx * W).toFixed(1)}px, ${(cy * H).toFixed(1)}px)`;
     } for (const [k, e] of this.tags) if (!seen.has(k)) { e.remove(); this.tags.delete(k); }
   }
 }

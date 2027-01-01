@@ -117,6 +117,10 @@ export class Stage {
   /** The whole plan at once. */
   /** `room`: how much of the width the table gets; the rest is for a sheet of paper. */
   whole(dt: number, rate = 3, flat = 0, room = 1): Eye { const wide = clamp(1.78 * innerHeight / innerWidth, 1, 1.9) / mix(1, room, .9); this.go(112 + (1 - room) * 175, 62 + 3 * (1 - flat), 258 * wide, mix(1.05, 1.5, flat), -.1 * (1 - flat), 30, rate, dt); return this.eye(null, .8); }
+  /** The whole plan, or a part of it from closer by: `z` goes from 0 to 1. */
+  map(dt: number, x: number, y: number, z: number): Eye { const wide = clamp(1.78 * innerHeight / innerWidth, 1, 1.9); this.go(mix(112, x, z), mix(77, y + 9, z), mix(304 * wide, 96, z), mix(1.16, .98, z), -.06 - .06 * z, 30, 5, dt); return this.eye(null, .7); }
+  /** The whole table left of a sheet of paper. */
+  beside(dt: number): Eye { const wide = clamp(1.78 * innerHeight / innerWidth, 1, 1.9); this.go(166, 66, 430 * wide, 1.2, -.04, 30, 3, dt); return this.eye(null, .7); }
   /** Slowly around the table, for the title. */
   drift(t: number): Eye { Object.assign(this.C, { x: 118 + Math.sin(t * .11) * 26, y: 62 + Math.cos(t * .13) * 10, d: 92 + Math.sin(t * .07) * 10, el: .5 + Math.sin(t * .09) * .08, az: -.5 + Math.sin(t * .05) * .5, fov: 34 }); return this.eye(null, 2.4); }
   /** The cameras of a film shot, `beat` beats into it. */
@@ -130,6 +134,9 @@ export class Stage {
 
   /** Where a place on the table is on the screen: 0 to 1, and whether it is in front of the camera. */
   private v = new THREE.Vector3(); spot(x: number, y: number, z: number): [number, number, boolean] { const v = this.v.set(x, z, y).project(this.cam); return [v.x / 2 + .5, .5 - v.y / 2, v.z < 1]; }
+
+  /** The helicopter on the screen, for its label. */
+  heli(): [number, number, boolean] | null { const p = this.copter?.root.position; return p ? this.spot(p.x, p.z, p.y + 2) : null; }
 
   // ---------- a picture ----------
   render(s: Show, dt: number, W: number, H: number) {

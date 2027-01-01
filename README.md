@@ -16,7 +16,7 @@ A push to `main` runs the tests and publishes the game (`.github/workflows/publi
 - `src/view/`: how it looks, always drawn from recorded frames. `src/hud.ts`: everything written over it
 - `src/view/props.ts`: the things on the four newest tables, and everything that moves by itself
 - `src/instruments.ts`, `src/score.ts`, `src/music.ts`, `src/audio.ts`: the instruments, the music note by note, who plays when, and all other sound
-- `src/main.ts`: the flow, from plan to film
+- `src/main.ts`: the flow, from map to film
 - `src/week.ts`: nights, matches, money, and what is saved
 - `test/live.mjs`: the built page, in three parts: `hands` (keys, mouse, a pretend gamepad), `choices` (crew and shop), `weeks` (a whole week). `test/weeks.ts`: plays whole weeks without a screen and counts the matches, `node --experimental-strip-types test/weeks.ts <clumsiness> <first> <how many>`. `test/open.mjs`: every way of opening the file. `test/shoot.mjs`: pictures
 
@@ -28,6 +28,9 @@ A push to `main` runs the tests and publishes the game (`.github/workflows/publi
 | Trick | E or Shift | X | wheel button |
 | Choose who drives | Q E | LB RB | click the arrows |
 | Drive the car once more | R | Y | click its number |
+| The map, before a drive | Tab | Back | click "the map" |
+| Look around the map | W A S D, X for all of it | stick, X for all of it | drag, wheel |
+| Watch the run again | V | X | click |
 | Go on, skip | Enter or Space | A | |
 | Pause and settings | Esc | Start | |
 

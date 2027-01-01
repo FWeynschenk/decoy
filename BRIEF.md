@@ -96,6 +96,15 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 - With gas by itself, a car that hits a corner must free itself. It turns on the spot to the open side after 0.2 seconds; before that it could stand still for eleven.
 - Loose things on the table make driving without a goal worth it: dominoes, sugar, beans, a ruler to jump.
 
+## Between the runs
+
+The owner wanted more control between the action: to see the map before taking car 1, and a moment to decide after every car. So:
+
+- A job opens on the map: the whole table with the lamp on, with the roadblocks, patrols, pins, the boat and the starting places marked. Looking around is free and nothing starts until the player takes the wheel. Tab brings the map back before every car.
+- After every car the game stops on a card. It says whether the run helped and what stops the money now. Then: on to the next car, this car again, or watch it back. Only driving burns a match.
+- The next car is always the first button, so somebody in a hurry presses one key. The card ignores keys for 0.6 seconds, because people are still hitting the slide button when a run ends.
+- A job that was left halfway comes back on that card.
+
 ## Learned while making the styles
 
 - One good ram has to open the whole roadblock. When it took two, opening a road cost too much and the trick did not read.
