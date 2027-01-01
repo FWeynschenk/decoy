@@ -9,11 +9,11 @@ const MOTOR: Record<Kind, [number, number, number, number, number]> = { coupe: [
 
 export class Sound {
   private car: Kind = 'coupe';
-  private c: AudioContext | null = null; private out!: GainNode; private room!: GainNode; private noise!: AudioBuffer; private eng!: AudioBufferSourceNode; private engLow!: BiquadFilterNode; private engGain!: GainNode; private sub!: OscillatorNode; private subGain!: GainNode; private skid!: GainNode; private squeal!: GainNode; private bands: BiquadFilterNode[] = []; private roll!: GainNode; private rollF!: BiquadFilterNode; private rpm = .2; private gear = 1; private shift = 0; private skidK = 0; private last = new Map<string, number>(); muted = false; private wail: { o: OscillatorNode; g: GainNode; p: StereoPannerNode }[] = []; private second = 0;
-  get ctx() { return this.c; } get main() { return this.out; } get hall() { return this.room; }
+  private c: AudioContext | null = null; private out!: GainNode; private all!: GainNode; private band!: GainNode; private comp!: AudioNode; private loud = 1; private tune = 1; private tape: MediaStreamAudioDestinationNode | null = null; private room!: GainNode; private noise!: AudioBuffer; private eng!: AudioBufferSourceNode; private engLow!: BiquadFilterNode; private engGain!: GainNode; private sub!: OscillatorNode; private subGain!: GainNode; private skid!: GainNode; private squeal!: GainNode; private bands: BiquadFilterNode[] = []; private roll!: GainNode; private rollF!: BiquadFilterNode; private rpm = .2; private gear = 1; private shift = 0; private skidK = 0; private last = new Map<string, number>(); muted = false; private wail: { o: OscillatorNode; g: GainNode; p: StereoPannerNode }[] = []; private second = 0;
+  get ctx() { return this.c; } /** where the music goes in */ get main() { return this.band; } get hall() { return this.room; }
   /** Browsers only allow sound after a key press or a click. */
   wake() {
-    if (this.c) { if (this.c.state === 'suspended') void this.c.resume(); return; } const c = this.c = new AudioContext(), R = c.sampleRate; const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .16; this.out = c.createGain(); this.out.gain.value = this.muted ? 0 : .8; this.out.connect(comp).connect(c.destination);
+    if (this.c) { if (this.c.state === 'suspended') void this.c.resume(); return; } const c = this.c = new AudioContext(), R = c.sampleRate; const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .16; const all = this.all = c.createGain(); all.gain.value = this.muted ? 0 : .8; all.connect(comp).connect(c.destination); this.comp = comp; this.out = c.createGain(); this.out.gain.value = this.loud; this.out.connect(all); this.band = c.createGain(); this.band.gain.value = this.tune; this.band.connect(all);
     const ir = c.createBuffer(2, R * .7, R); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4.5); } const rev = c.createConvolver(); rev.buffer = ir; this.room = c.createGain(); this.room.gain.value = .22; this.room.connect(rev).connect(this.out);
     this.noise = c.createBuffer(1, R * 2, R); { const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     // Engine: one full cycle of an eight-cylinder with its uneven beat, played faster as it revs.
@@ -25,7 +25,11 @@ export class Sound {
     for (let i = 0; i < 3; i++) { const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 1150; f.Q.value = 1.1; g.gain.value = 0; o.connect(f).connect(g).connect(p); p.connect(this.out); p.connect(this.room); o.start(); this.wail.push({ o, g, p }); }
     this.roll = c.createGain(); this.roll.gain.value = 0; this.rollF = c.createBiquadFilter(); this.rollF.type = 'lowpass'; this.rollF.frequency.value = 300; loop().connect(this.rollF).connect(this.roll).connect(this.out);
   }
-  mute(m: boolean) { this.muted = m; if (this.c) this.out.gain.setTargetAtTime(m ? 0 : .8, this.c.currentTime, .03); }
+  mute(m: boolean) { this.muted = m; if (this.c) this.all.gain.setTargetAtTime(m ? 0 : .8, this.c.currentTime, .03); }
+  /** How loud, from 0 to 4: everything that happens, and the music. */
+  levels(loud: number, tune: number) { this.loud = Math.pow(loud / 4, 1.6); this.tune = Math.pow(tune / 4, 1.6); if (this.c) { this.out.gain.setTargetAtTime(this.loud, this.c.currentTime, .03); this.band.gain.setTargetAtTime(this.tune, this.c.currentTime, .03); } }
+  /** What can be heard, for the film that is saved. */
+  listen(): MediaStream | null { if (!this.c) return null; if (!this.tape) { this.tape = this.c.createMediaStreamDestination(); this.comp.connect(this.tape); } return this.tape.stream; }
   quiet() { if (!this.c) return; for (const g of [this.engGain, this.subGain, this.skid, this.squeal, this.roll, ...this.wail.map(w => w.g)]) g.gain.setTargetAtTime(0, this.c.currentTime, .1); }
   /** What there is to hear in one frame of a job, from car `i`. `rate` is the speed of time. */
   scene(f: Frame, i: number, rate: number, dt: number, vol: number, kind: Kind, top: number) { this.car = kind;

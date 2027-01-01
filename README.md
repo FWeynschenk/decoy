@@ -34,4 +34,6 @@ A push to `main` runs the tests and publishes the game (`.github/workflows/publi
 | Go on, skip | Enter or Space | A | |
 | Pause and settings | Esc | Start | |
 
+The driving keys can be changed under Settings.
+
 1 to 5 goes back to that car. M sound, L light, P frame rate.

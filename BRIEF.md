@@ -39,10 +39,10 @@ The real rules are in `src/core/job.ts`.
 - The drivers are painted wooden pegs, as if from a board game, photographed with their own car (`src/view/people.ts`). Each has a face, an engine sound and a last word when the job is won or lost.
 - The cars are die-cast toys. Every car can be told apart from above by its own things: a ramp on the roof, logs, a coffee pot, an open top.
 - Every table has things that live: the stopwatch on the map runs the 15 seconds, the radio in the bar and the bulb on the workbench follow the music, coffee steams. All of it follows the clock or the beat, so rewind and film need nothing extra.
-- Later: unlocks through clever wins, a daily job, single jobs with fewer cars, saving the film as a video.
+- Later: unlocks through clever wins, about nine more jobs and three more drivers.
 - Left out: online play, long story scenes, driving around without a job.
 
-Order: **three nights first** (done), then **the whole week with rough tables** (done and live), then **final quality everywhere** (done: seven tables, all the music and nine drivers; the last three tables and the drivers are not live yet), then extra modes.
+Order: **three nights first** (done), then **the whole week with rough tables** (done and live), then **final quality everywhere** (done: seven tables, all the music and nine drivers; live), then **extra modes** (built, see below).
 
 ### The three nights, as built
 
@@ -104,6 +104,15 @@ The owner wanted more control between the action: to see the map before taking c
 - After every car the game stops on a card. It says whether the run helped and what stops the money now. Then: on to the next car, this car again, or watch it back. Only driving burns a match.
 - The next car is always the first button, so somebody in a hurry presses one key. The card ignores keys for 0.6 seconds, because people are still hitting the slide button when a run ends.
 - A job that was left halfway comes back on that card.
+
+## Outside the week
+
+- **Doing better:** after a win the paper offers the same job again with one car fewer. In the week that puts the night and its money back; the matches stay burned.
+- **Single jobs:** every job from a night the player has reached, with all drivers and tricks and endless matches. Three stamps each: for winning, for one car more than the smallest crew known, and for the smallest crew known (`FEW` in `src/week.ts`). `test/few.test.ts` proves that every third stamp can be earned.
+- **Job of the day:** the same job and the same five drivers for everybody on that date, all tricks, 12 matches. The result can be copied as text. No server and no ranking.
+- **The film as a video:** the film plays once more and is recorded with its sound, black bars and the name (`src/video.ts`). MP4 where the browser can, otherwise WebM.
+- **Settings:** sound and music apart, own keys, numbers over the cars for players who cannot tell the colours apart.
+- Letters on menu buttons must not be W, A, S or D: those move the choice.
 
 ## Learned while making the styles
 

@@ -4,7 +4,7 @@ import { clamp } from './core/math.ts';
 import { DRIVERS, TRICKS, type TrickId } from './core/crew.ts';
 import { JOBS, NIGHTS } from './core/tables.ts';
 import { sketch } from './view/sketch.ts';
-import { HANDFUL, type Week } from './week.ts';
+import { HANDFUL, stamps, type Week } from './week.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 /** Text with {keys} in it. */
@@ -13,7 +13,7 @@ const keyed = (s: string) => esc(s).replace(/\{(.+?)\}/g, '<kbd>$1</kbd>');
 const PAD: Record<string, string> = { Enter: 'A', R: 'Y', V: 'X', Tab: 'Back' };
 export const euro = (k: number) => k ? `€ ${k},000` : '€ 0';
 export interface Tag { id: string; at: [number, number, boolean]; text: string; kind: 'x' | 'do' | 'go' | 'who' | 'cop' | 'me'; color?: string }
-export interface Button { text: string; key: string; run: () => void }
+export interface Button { text: string; key: string; run: () => void; /** starts a new line on the title */ br?: boolean }
 const IDS = ['bars', 'panes', 'tags', 'crew', 'clock', 'call', 'note', 'keys', 'title', 'night', 'paper', 'corner', 'box', 'who', 'trick', 'wipe'];
 
 export class Hud {
@@ -46,7 +46,7 @@ export class Hud {
   }
   /** The trick button, as long as there is something to do with it. */
   trick(key: string, name: string) { if (name) this.put('trick', `<kbd>${key}</kbd>${esc(name)}`); this.e.trick.classList.toggle('in', !!name); }
-  title(list: Button[]) { const n = this.e.title.querySelector('nav')!; n.replaceChildren(...list.map(b => this.button(b))); }
+  title(list: Button[]) { const n = this.e.title.querySelector('nav')!; n.replaceChildren(...list.flatMap(b => { const e = this.button(b); if (!b.br) return [e]; const i = document.createElement('i'); i.className = 'br'; return [i, e]; })); }
   panes(hue: string[]) { this.put('panes', hue.length > 1 ? hue.map((c, i) => `<i style="--c:${c}"><b>${i + 1}</b></i>`).join('') : ''); }
   wipe(on: boolean) { this.e.wipe.classList.toggle('in', on); }
   private button(b: Button) { const o = document.createElement('button'); o.innerHTML = `<kbd>${this.pad ? PAD[b.key] ?? b.key : b.key}</kbd>${esc(b.text)}`; o.dataset.key = b.key; o.onclick = () => { o.blur(); b.run(); }; return o; }
@@ -58,6 +58,12 @@ export class Hud {
     NIGHTS[w.night].forEach((id, i) => { const t = JOBS[id], b = document.createElement('button'); b.className = 'job'; b.dataset.key = String(i + 1); b.append(sketch(t)); if (t.warn) b.classList.add('warned'); const d = document.createElement('div'); d.innerHTML = `<h4>${esc(t.name)}</h4><p>${esc(t.line)}</p>${t.warn ? `<p class="warn">${esc(t.warn)}</p>` : ''}<p class="pay">${euro(t.pay)} in the bag</p><kbd>${i + 1}</kbd>`; b.append(d); b.onclick = () => choose(id); n.querySelector('.jobs')!.append(b); });
     for (const t of TRICKS) { const d = DRIVERS[t.driver], has = w.tricks.includes(t.id), poor = !has && w.cash < t.price, b = document.createElement('button'); b.className = `trick${has ? ' has' : poor ? ' poor' : ''}`; b.setAttribute('aria-disabled', String(has || poor)); b.style.setProperty('--c', d.wax); b.innerHTML = `<img alt="" src="${this.photos[t.driver] ?? ''}"><h4>${esc(t.name)}</h4><p>${esc(t.what)}</p><span>${has ? 'Learned' : euro(t.price)}</span>`; b.onclick = () => buy(t.id); n.querySelector('.wall')!.append(b); }
     { const poor = w.cash < HANDFUL.price, b = document.createElement('button'); b.className = `trick more${poor ? ' poor' : ''}`; b.setAttribute('aria-disabled', String(poor)); b.innerHTML = `<div class="sticks">${'<i></i>'.repeat(HANDFUL.n)}</div><h4>A handful of matches</h4><p>Eight more tries. You have ${w.matches}.</p><span>${euro(HANDFUL.price)}</span>`; b.onclick = () => buy('matches'); n.querySelector('.wall')!.append(b); }
+  }
+  /** Every job by itself, with the stamps it has earned. `open` says how many nights the player has seen. */
+  album(open: number, best: Record<string, { n: number; t: number }>, choose: (job: string) => void, back: () => void) {
+    const n = this.e.night, got = NIGHTS.flat().reduce((a, id) => a + (best[id] ? stamps(id, best[id].n) : 0), 0); n.innerHTML = `<header><h2>Single jobs</h2><p class="cash"><b>${got}</b> of ${NIGHTS.flat().length * 3} stamps. Fewer cars, more stamps. Every driver and every trick is yours, and nobody counts the matches.</p></header><section class="album"></section>`;
+    NIGHTS.forEach((ids, i) => ids.forEach(id => { const t = JOBS[id], b = document.createElement('button'), shut = i > open && !best[id], r = best[id], s = r ? stamps(id, r.n) : 0; b.className = `card${shut ? ' shut' : ''}`; b.setAttribute('aria-disabled', String(shut)); b.append(sketch(t)); const d = document.createElement('div'); d.innerHTML = shut ? `<h4>Night ${i + 1}</h4><p>Get there in the week first.</p>` : `<h4>${esc(t.name)}</h4><p>${r ? `${r.n} car${r.n > 1 ? 's' : ''}, ${r.t.toFixed(1)} s` : 'Not done yet'}</p><span class="marks">${[1, 2, 3].map(k => `<i${k <= s ? ' class="on"' : ''}>${k <= s ? '&#10003;' : ''}</i>`).join('')}</span>`; b.append(d); b.onclick = () => { if (!shut) choose(id); }; n.querySelector('.album')!.append(b); }));
+    const q = this.button({ key: 'Q', text: 'Title', run: back }); q.className = 'out'; n.append(q);
   }
   /** Moves the choice with arrow keys or the stick: to the nearest button on that side. */
   move(dx: number, dy: number) {
