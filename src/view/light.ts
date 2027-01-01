@@ -6,7 +6,7 @@ import { distTo, type Solid } from '../core/world.ts';
 const X0 = -44, Y0 = -44, W = 300, H = 220, MAXL = 48, MAXC = 28;
 export const AREA = `const vec2 A0 = vec2(${X0}., ${Y0}.), AS = vec2(${W}., ${H}.);`;
 /** Everything the materials share. */
-export const U = { /** The car that must stay in sight, and how wide a hole to open in front of it. */ uSee: { value: new THREE.Vector4(0, 0, 0, 0) }, tL: { value: null as THREE.Texture | null }, tD: { value: null as THREE.Texture | null }, uAmb: { value: 1 }, uAmbC: { value: new THREE.Color(1, 1, 1) } };
+export const U = { /** The car that must stay in sight, and how wide a hole to open in front of it. */ uSee: { value: new THREE.Vector4(0, 0, 0, 0) }, tL: { value: null as THREE.Texture | null }, tD: { value: null as THREE.Texture | null }, /** how far every place is from the nearest wall */ tS: { value: null as THREE.Texture | null }, uAmb: { value: 1 }, uAmbC: { value: new THREE.Color(1, 1, 1) } };
 
 export class LightMap {
   rt = new THREE.WebGLRenderTarget(1024, 751, { count: 2, type: THREE.HalfFloatType, depthBuffer: false });
@@ -18,7 +18,7 @@ export class LightMap {
     const S = 2, w = W * S, h = H * S, d = new Uint16Array(w * h), half = THREE.DataUtils.toHalfFloat;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = X0 + (i + .5) / S, y = Y0 + (j + .5) / S; let q = 40; for (const s of solids) q = Math.min(q, distTo(s, x, y)); d[j * w + i] = half(q); }
     const sdf = new THREE.DataTexture(d, w, h, THREE.RedFormat, THREE.HalfFloatType); sdf.minFilter = sdf.magFilter = THREE.LinearFilter; sdf.needsUpdate = true;
-    U.tL.value = this.rt.textures[0]; U.tD.value = this.rt.textures[1];
+    U.tS.value = sdf; U.tL.value = this.rt.textures[0]; U.tD.value = this.rt.textures[1];
     this.geo.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, -1, 0, 1, 1, 0, 0, 1, 0], 3));
     for (const [k, v, n] of [['iA', this.a, 4], ['iB', this.b, 4], ['iC', this.c, 3]] as [string, Float32Array, number][]) this.geo.setAttribute(k, new THREE.InstancedBufferAttribute(v, n).setUsage(THREE.DynamicDrawUsage));
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, uniforms: { sdf: { value: sdf }, car: { value: this.cars }, size: { value: this.sizes }, nCar: this.nc },
@@ -30,7 +30,10 @@ export class LightMap {
         float sd(vec2 p){ return texture(sdf, (p - A0) / AS).r; }
         float shade(vec2 p, vec2 l, int own){ vec2 d = l - p; float D = length(d); if (D < 1.) return 1.; d /= D; float r = 1.;
           for (int j = 0; j < ${MAXC}; j++) { if (j >= nCar) break; if (j == own) continue; vec2 c = car[j].xy - p; float t = dot(c, d); if (t < size[j].y * 1.7 || t > D - .5) continue; vec2 n = vec2(-d.y, d.x), f = car[j].zw; float w = abs(dot(n, f)) * size[j].x + abs(dot(n, vec2(-f.y, f.x))) * size[j].y, e = .12 + t * .035; r = min(r, smoothstep(w - e, w + e, abs(dot(c, n)))); }
-          if (r < .01) return 0.; float t = .5; for (int i = 0; i < 26; i++) { if (t > D - 1.2) break; float h = sd(p + d * t); if (h < .03) return 0.; r = min(r, 13. * h / t); t += clamp(h * .9, .45, 14.); } return smoothstep(0., 1., r); }
+          if (r < .01) return 0.;
+          // Light runs on a little way under the thing it meets and fades there. Cut off at the edge, it would end in the squares of this map.
+          float in0 = max(0., -sd(p)), t = .5 + in0 * 1.5; r *= 1. - smoothstep(0., 1.5, in0); if (r < .01) return 0.;
+          for (int i = 0; i < 30; i++) { if (t > D - 1.2) break; float h = sd(p + d * t); if (h < -.3) return 0.; r = min(r, (h + .3) / max(t * .077, .6)); t += clamp(h * .9, .45, 14.); } return smoothstep(0., 1., r); }
         void main(){ vec2 d = vP - vA.xy; float D = length(d), R = vB.x; if (D > R) discard; vec2 n = d / max(D, .01), f = vA.zw; vec3 c = vC; float a = 1. - D / R; a *= a;
           if (vB.y < .5) { float I = 0.; vec2 s = vec2(-f.y, f.x); for (float k = -1.; k < 2.; k += 2.) { vec2 q = d - s * k * 1.05; float u = dot(q, f), v = dot(q, s) - k * u * .035; if (u < 0.) continue; float g = v / (u + .8); I += exp(-g * g * 34.) + .3 * exp(-g * g * 7.) ; } a *= I * smoothstep(0., 4., D) / (1. + D * .03); }
           else if (vB.y < 1.5) { float g = dot(n, vec2(cos(vB.w), sin(vB.w))); a *= 1.6 / (1. + D * .06); c = vec3(1., .05, .02) * (pow(max(0., g), 7.) * 1.7 + .05) + vec3(.05, .2, 1.) * (pow(max(0., -g), 7.) * 2.2 + .06); c *= vC; }
@@ -69,8 +72,8 @@ export class Beams {
   mesh: THREE.InstancedMesh; private col: THREE.InstancedBufferAttribute; private n = 0; private M = new THREE.Matrix4(); private E = new THREE.Euler(); private Q = new THREE.Quaternion(); mat: THREE.ShaderMaterial;
   constructor(max: number) {
     const g = new THREE.CylinderGeometry(4.4, .3, 1, 20, 6, true).translate(0, .5, 0).rotateZ(-Math.PI / 2); g.scale(26, 1, 1); this.col = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); g.setAttribute('ic', this.col);
-    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 1 } }, vertexShader: `attribute vec3 ic; varying vec3 vC, vN, vW; varying float u; void main(){ vC = ic; u = position.x / 26.; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; vN = mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `varying vec3 vC, vN, vW; varying float u; uniform float k; void main(){ float e = abs(dot(normalize(vN), normalize(cameraPosition - vW))); float a = pow(1. - u, 2.4) * pow(e, 1.7) * smoothstep(0., 1.3, vW.y) * k; gl_FragColor = vec4(vC * a, 1.); }` });
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 1 }, tS: U.tS }, vertexShader: `attribute vec3 ic; varying vec3 vC, vN, vW; varying float u; void main(){ vC = ic; u = position.x / 26.; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; vN = mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `${AREA} varying vec3 vC, vN, vW; varying float u; uniform float k; uniform sampler2D tS; void main(){ float e = abs(dot(normalize(vN), normalize(cameraPosition - vW))); float a = pow(1. - u, 2.4) * pow(e, 1.7) * smoothstep(0., 1.3, vW.y) * /* fades into a wall, so that it leaves no line there */ smoothstep(-.2, 2.6, texture2D(tS, (vW.xz - A0) / AS).r) * k; gl_FragColor = vec4(vC * a, 1.); }` });
     this.mesh = new THREE.InstancedMesh(g, this.mat, max); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12;
   }
   begin() { this.n = 0; }

@@ -7,13 +7,15 @@ import type { World } from './core/world.ts';
 import type { Nav } from './core/nav.ts';
 
 export const BOX = 40, CAR = 10, /** what a handful of matches costs, and how many are in it */ HANDFUL = { price: 20, n: 8 };
+/** Goes up when the cars drive differently. Runs saved before that would come out wrong, so their job starts again and its matches come back. */
+export const RIDE = 2;
 export interface Won { job: string; cars: number; t: number; kept: number; drives: number }
-export interface Week { v: 2; night: number; matches: number; cash: number; tricks: TrickId[]; /** the job on the table, if one is chosen */ job: string | null; /** who sat in which car, also for cars that still have to drive */ crew: number[]; /** what the player did in each car that has driven */ tapes: string[]; drives: number; won: Won[]; over: '' | 'done' | 'empty' }
-export const newWeek = (): Week => ({ v: 2, night: 0, matches: BOX, cash: 0, tricks: [], job: null, crew: [], tapes: [], drives: 0, won: [], over: '' });
+export interface Week { v: 2; /** the handling its runs were driven with */ ride: number; night: number; matches: number; cash: number; tricks: TrickId[]; /** the job on the table, if one is chosen */ job: string | null; /** who sat in which car, also for cars that still have to drive */ crew: number[]; /** what the player did in each car that has driven */ tapes: string[]; drives: number; won: Won[]; over: '' | 'done' | 'empty' }
+export const newWeek = (): Week => ({ v: 2, ride: RIDE, night: 0, matches: BOX, cash: 0, tricks: [], job: null, crew: [], tapes: [], drives: 0, won: [], over: '' });
 
 /** Is this a week we can go on with? Saved games can be old or broken. */
 export function readWeek(s: string | null): Week | null {
-  try { const w = JSON.parse(s ?? '') as Week; if (w.v !== 2 || w.over || !(w.night < NIGHTS.length) || !(w.matches >= 0) || !Array.isArray(w.tapes) || !Array.isArray(w.crew) || !w.tricks.every(t => TRICKS.some(q => q.id === t)) || (w.job !== null && !JOBS[w.job])) return null; return w; } catch { return null; }
+  try { const w = JSON.parse(s ?? '') as Week; if (w.v !== 2 || w.over || !(w.night < NIGHTS.length) || !(w.matches >= 0) || !Array.isArray(w.tapes) || !Array.isArray(w.crew) || !w.tricks.every(t => TRICKS.some(q => q.id === t)) || (w.job !== null && !JOBS[w.job])) return null; if (w.ride !== RIDE) { if (w.job) { w.matches += w.drives; w.drives = 0; w.tapes = []; } w.ride = RIDE; } return w; } catch { return null; }
 }
 /** The first night has no choices: everybody drives in the usual order. */
 export const fixed = (w: Week) => w.night === 0;

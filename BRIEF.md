@@ -80,14 +80,19 @@ It explains the trick by itself: a crook goes over the plan again and again, so 
 ## Steps
 
 1. Art style: done. The owner chose The plan, with light.
-2. Driving: done. The owner chose Loose handling. Camera over the table and gas by itself are the defaults.
+2. Driving: done, then rebuilt after the owner had played the whole week (see below). Camera over the table and gas by itself are the defaults.
 3. One complete job at final quality: done.
 4. The full game: plan approved. The first three nights are built and live on flwe.nl/decoy/ since 31 December 2026, at the owner's request. Newer work stays on its own branch until the owner says it can go live. The whole week followed on the same day, also at the owner's request.
 
 ## Learned while making the driving
 
-- In a slide, steering sets how far the tail hangs out, not how fast the car turns. That makes a slide something you hold. Without it, flicking from side to side spun the car.
-- A slide gives back most of the speed it costs. A slide that brakes is never worth doing.
+- The owner played the whole week and found corners hard, too much spin, and the cars a little too fast. The first handling needed 23 units to turn in streets 14 wide, and a slide went on for as long as you steered. Now:
+  - Steering sets the path of the car, not its spin. A full turn eases off the gas by itself.
+  - The tail only comes out while the slide button is down, and lines up again by itself when you let go.
+  - A slide turns as tightly as steering alone, but at a higher speed (27 against 19), so it stays worth doing.
+  - Walls push the car along instead of spinning it. A wreck in the way is shoved aside.
+  - Top speed is about 12% lower, for the police too, and the jumps hang longer so they still clear the river.
+- `RIDE` in `src/week.ts` goes up whenever the cars drive differently. A job that was begun before then starts again and gets its matches back.
 - With gas by itself, a car that hits a corner must free itself. It turns on the spot to the open side after 0.2 seconds; before that it could stand still for eleven.
 - Loose things on the table make driving without a goal worth it: dominoes, sugar, beans, a ruler to jump.
 

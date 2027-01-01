@@ -48,7 +48,7 @@ export class Job {
   /** Steers for a place, around whatever stands in between. */
   pilot(c: Car, x: number, y: number, look = 0): Input {
     const [gx, gy] = this.nav.next(c.x, c.y, x, y), sp = speed(c), v = sp > 6 ? c.a + wrap(Math.atan2(c.vy, c.vx) - c.a) * .7 : c.a, e = wrap(Math.atan2(gy - c.y, gx - c.x) - v), far = Math.hypot(gx - c.x, gy - c.y);
-    return { steer: clamp(e * 2.6, -1, 1), gas: 1, brake: Math.abs(e) > 1.1 && sp > 24 && far < 26 + look ? .8 : 0, slide: false };
+    return { steer: clamp(e * 2.6, -1, 1), gas: 1, brake: Math.abs(e) > 1.1 && sp > 21 && far < 24 + look ? .8 : 0, slide: false };
   }
   /** A crew car on its own way to the boat. When it is lined up for a jump, it jumps. */
   private home(c: Car): Input {
@@ -97,7 +97,7 @@ export class Job {
         const q = w.tape[this.n]; if (q) { Object.assign(c, { x: q.x, y: q.y, a: q.a, z: q.z, vx: q.vx, vy: q.vy, w: q.w, roll: q.roll, pitch: q.pitch, wheel: q.wheel, sl: q.sl, airT: q.air, braking: q.brake, gasNow: q.gas, hw: q.hw }); w.lean = q.lean; this.prick(w); if (q.flat && !w.flat) this.free(w); if (q.trick) w.pour = -1; for (const r of W.drops) if (!r.gone && r.by !== w.i && speed(c) > 10) { const k = Math.cos(r.rot), s = Math.sin(r.rot), dx = c.x - r.x, dy = c.y - r.y, u = dx * k + dy * s; if (u > -r.len / 2 - 2 && u < 0 && Math.abs(-dx * s + dy * k) < r.w / 2 && Math.abs(wrap(c.a - r.rot)) < .6) { w.auto = true; c.vz = 0; c.hw = HW; w.lean = 0; this.ev('lift', c.x, c.y, w.i); break; } } }
         else this.free(w);
       }
-      if (w.auto) drive(c, this.home(c), this.worn(w, { ...COP, top: w.bag ? 32 : 34 }), W, this.hits); else if (!w.tape) { if (input.trick && this.trick(w)) does = w.i; if (w.thin > 0) { w.thin -= DT; if (w.thin <= 0 && W.at(c.x, c.y) < HW + .15) w.thin = DT; } w.lean += ((w.thin > 0 ? 1 : 0) - w.lean) * .16; c.hw = mix(HW, .5, clamp(w.lean * 1.15)); drive(c, w.thin > 0 ? { ...input, steer: input.steer * .7, slide: false } : input, this.tune(w), W, this.hits); } this.heard(w); this.prick(w);
+      if (w.auto) drive(c, this.home(c), this.worn(w, { ...COP, gas: 27, top: w.bag ? 28.5 : 30 }), W, this.hits); else if (!w.tape) { if (input.trick && this.trick(w)) does = w.i; if (w.thin > 0) { w.thin -= DT; if (w.thin <= 0 && W.at(c.x, c.y) < HW + .15) w.thin = DT; } w.lean += ((w.thin > 0 ? 1 : 0) - w.lean) * .16; c.hw = mix(HW, .5, clamp(w.lean * 1.15)); drive(c, w.thin > 0 ? { ...input, steer: input.steer * .7, slide: false } : input, this.tune(w), W, this.hits); } this.heard(w); this.prick(w);
       if (c.z < .3 && W.wet(c.x, c.y)) { this.ev('sunk', c.x, c.y, w.i); this.stop(w, St.sunk); continue; }
       const m = this.money; if (!w.bag && m.on < 0 && !this.fly && this.t > w.slip && Math.hypot(c.x - m.x, c.y - m.y) < 5.4) { w.bag = true; m.on = w.i; this.ev('pick', m.x, m.y, w.i); } if (w.bag) { m.x = c.x; m.y = c.y; }
       /* nobody leaves empty-handed before the job has begun */ if (Math.hypot(c.x - ex, c.y - ey) < er && (w.bag || w.auto || this.t > 5)) { this.stop(w, St.away); this.ev(w.bag ? 'win' : 'away', c.x, c.y, w.i); if (w.bag) this.won = true; }
@@ -109,7 +109,7 @@ export class Job {
       if (p.chief) { this.wait(p); this.heard(p); continue; } const lit = this.heli && this.heli.on >= 0 ? cars[this.heli.on] : null; if (lit && Math.hypot(lit.c.x - q.x, lit.c.y - q.y) < 48) p.wait = Math.min(p.wait, this.t - DT);
       if (this.t > p.wait) {
         let b: Who | null = lit, bd = 1e9; if (!lit) for (const w of cars) if (!w.st && (w.known || w.bag)) { const d = (w.loud > 0 ? -999 : 0) + this.nav.dist(q.x, q.y, w.c.x, w.c.y) - (p.goal === w.i ? 5 : 0); if (d < bd) { bd = d; b = w; } } p.goal = b ? b.i : -1; p.on = true;
-        if (b) { const L = Math.min(.6, Math.hypot(b.c.x - q.x, b.c.y - q.y) / 45); drive(q, this.pilot(q, b.c.x + b.c.vx * L, b.c.y + b.c.vy * L), COP, W, this.hits); this.heard(p); } else drive(q, { steer: 0, gas: 0, brake: speed(q) > 2 ? 1 : 0, slide: false }, COP, W, this.hits);
+        if (b) { const L = Math.min(.6, Math.hypot(b.c.x - q.x, b.c.y - q.y) / 38); drive(q, this.pilot(q, b.c.x + b.c.vx * L, b.c.y + b.c.vy * L), COP, W, this.hits); this.heard(p); } else drive(q, { steer: 0, gas: 0, brake: speed(q) > 2 ? 1 : 0, slide: false }, COP, W, this.hits);
         if (q.z < .3 && W.wet(q.x, q.y)) this.stop(p, St.wreck);
       }
     }
@@ -117,16 +117,16 @@ export class Job {
     for (const w of cars) { if (w.st) continue; const c = w.c; let held = 0; for (const p of cops) {
       if (p.st || p.spin > 0) continue; const q = p.c, d = Math.hypot(q.x - c.x, q.y - c.y); if (d > 9) continue; const own = w.tape && !w.auto ? 0 : 1, sp = speed(c), hit = this.touch(c, q, own, p.post ? 0 : 1);
       if (hit && w.plow > 0 && Math.max(sp, hit.v) > 8) { const v = Math.max(sp, 18), side = p.i % 2 ? 1 : -1; this.ev('plow', q.x, q.y, w.i, p.i, .9); this.stop(p, St.wreck); this.smash(p, hit.nx, hit.ny, v * .8, side); this.open(p, hit.nx, hit.ny, v, side, w.i); if (w.bag) { const m = this.money; w.bag = false; m.on = -1; [m.x, m.y] = this.world.wet(c.x, c.y) || !this.nav.isRoad(c.x, c.y) ? this.road(c.x, c.y) : [c.x, c.y]; w.slip = this.t + 2.5; this.ev('drop', m.x, m.y, w.i); } continue; }
-      if (hit) { const nose = Math.abs(wrap(Math.atan2(hit.ny, hit.nx) - c.a)) < .85; if (p.post ? sp > 11 && hit.v > 5 : nose && hit.v > 14) { this.crash(w, p, hit.nx, hit.ny, Math.max(hit.v, 14)); break; } if (hit.v > 3) this.noises.push({ x: (c.x + q.x) / 2, y: (c.y + q.y) / 2, pw: clamp(hit.v / 24, .1, 1), kind: 'tin', t: this.t, who: w.i }); }
-      if (d < 5.6 && Math.abs(q.z - c.z) < 2 && w.plow <= 0 && (w.known || w.bag)) held = Math.max(held, p.post ? 1.3 : mix(2.3, .7, smooth(8, 27, sp)));
+      if (hit) { const nose = Math.abs(wrap(Math.atan2(hit.ny, hit.nx) - c.a)) < .85; if (p.post ? sp > 11 && hit.v > 5 : nose && hit.v > 12) { this.crash(w, p, hit.nx, hit.ny, Math.max(hit.v, 14)); break; } if (hit.v > 3) this.noises.push({ x: (c.x + q.x) / 2, y: (c.y + q.y) / 2, pw: clamp(hit.v / 24, .1, 1), kind: 'tin', t: this.t, who: w.i }); }
+      if (d < 5.6 && Math.abs(q.z - c.z) < 2 && w.plow <= 0 && (w.known || w.bag)) held = Math.max(held, p.post ? 1.3 : mix(2.3, .7, smooth(7, 23, sp)));
     }
       if (w.st) continue; w.bust = held ? w.bust + held * DT : Math.max(0, w.bust - DT * .7); if (w.bust > 1) { this.ev('caught', c.x, c.y, w.i); this.stop(w, St.caught); }
     }
     // ---- crew among themselves, police among themselves, and everybody against wrecks
     const all = [...cars, ...cops]; for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j]; if ((!a.cop && b.cop && !a.st && !b.st) || a.st === St.away || b.st === St.away || a.st === St.sunk || b.st === St.sunk) continue; if ((a.st === St.wreck && this.t - a.stT < .3) || (b.st === St.wreck && this.t - b.stT < .3)) { if (a.st && b.st) continue; }
-      const free = (w: Who) => w.st === St.wreck ? 1 : w.post || (w.tape && !w.auto && !w.st) ? 0 : w.cop && this.t <= w.wait ? 0 : 1; let ma = free(a), mb = free(b); if (a.st === St.wreck && !b.st && mb) { ma = 1; mb = .25; } else if (b.st === St.wreck && !a.st && ma) { mb = 1; ma = .25; }
-      const h = this.touch(a.c, b.c, ma, mb); if (h && h.v > 6 && a.cop && b.cop) { const f = a.st ? a : b.st ? b : null, o = f === a ? b : a; if (f && !o.st && this.t - f.stT < 1 && h.v > 9) { this.ev('crash', (a.c.x + b.c.x) / 2, (a.c.y + b.c.y) / 2, -1, o.i, .7); this.stop(o, St.wreck); this.smash(o, f === a ? h.nx : -h.nx, f === a ? h.ny : -h.ny, h.v * .6, 1); } }
+      const free = (w: Who) => w.st === St.wreck ? 1 : w.post || (w.tape && !w.auto && !w.st) ? 0 : w.cop && this.t <= w.wait ? 0 : 1; let ma = free(a), mb = free(b); if (a.st === St.wreck && !b.st && mb) { ma = 1; mb = .1; } else if (b.st === St.wreck && !a.st && ma) { mb = 1; ma = .1; }
+      const h = this.touch(a.c, b.c, ma, mb); /* a wreck in the way is shoved aside, not pushed along */ if (h && (a.st === St.wreck) !== (b.st === St.wreck)) { const k = a.st === St.wreck ? a.c : b.c, o = (k === a.c ? b : a).c, fx = Math.cos(o.a), fy = Math.sin(o.a), side = Math.sign(-fy * (k.x - o.x) + fx * (k.y - o.y)) || 1; if (speed(o) > 6) { k.vx -= fy * side * 1.6; k.vy += fx * side * 1.6; } } if (h && h.v > 6 && a.cop && b.cop) { const f = a.st ? a : b.st ? b : null, o = f === a ? b : a; if (f && !o.st && this.t - f.stT < 1 && h.v > 9) { this.ev('crash', (a.c.x + b.c.x) / 2, (a.c.y + b.c.y) / 2, -1, o.i, .7); this.stop(o, St.wreck); this.smash(o, f === a ? h.nx : -h.nx, f === a ? h.ny : -h.ny, h.v * .6, 1); } }
       if (h && h.v > 5) this.noises.push({ x: (a.c.x + b.c.x) / 2, y: (a.c.y + b.c.y) / 2, pw: clamp(h.v / 26, .1, 1), kind: 'tin', t: this.t, who: a.cop ? CREW + a.i : a.i });
     }
     for (const w of all) { w.c.x = clamp(w.c.x, HW, this.town.w - HW); w.c.y = clamp(w.c.y, HW, this.town.h - HW); }
@@ -155,7 +155,7 @@ export class Job {
   }
   /** The inspector. He only wants the money, and he remembers where he nearly had it. */
   private wait(p: Who) {
-    const q = p.c, m = this.money, b = m.on >= 0 && !this.cars[m.on].st ? this.cars[m.on] : null; p.on = true; p.goal = b ? b.i : -1; let to: Pt | null = this.memo; if (b && this.t > 1.5 && this.nav.dist(q.x, q.y, b.c.x, b.c.y) < 42) { const L = Math.min(.6, Math.hypot(b.c.x - q.x, b.c.y - q.y) / 45); to = [b.c.x + b.c.vx * L, b.c.y + b.c.vy * L]; } else if (to && Math.hypot(to[0] - q.x, to[1] - q.y) < 7) to = null;
+    const q = p.c, m = this.money, b = m.on >= 0 && !this.cars[m.on].st ? this.cars[m.on] : null; p.on = true; p.goal = b ? b.i : -1; let to: Pt | null = this.memo; if (b && this.t > 1.5 && this.nav.dist(q.x, q.y, b.c.x, b.c.y) < 42) { const L = Math.min(.6, Math.hypot(b.c.x - q.x, b.c.y - q.y) / 38); to = [b.c.x + b.c.vx * L, b.c.y + b.c.vy * L]; } else if (to && Math.hypot(to[0] - q.x, to[1] - q.y) < 7) to = null;
     drive(q, to ? this.pilot(q, to[0], to[1]) : { steer: 0, gas: 0, brake: speed(q) > 1.5 ? 1 : 0, slide: false }, COP, this.world, this.hits); if (q.z < .3 && this.world.wet(q.x, q.y)) this.stop(p, St.wreck);
   }
   /** Money in the air. */
